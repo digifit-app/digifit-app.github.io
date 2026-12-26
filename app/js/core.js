@@ -162,10 +162,13 @@ async function shareFile(name, text, type) {
 
 // ------------------------------------------------------------ Hinweise
 let _toastT;
-function toast(s, ms = 2600) {
-  const t = $('#toast'); if (!t) return;
-  t.textContent = s; t.classList.add('on'); clearTimeout(_toastT); _toastT = setTimeout(() => t.classList.remove('on'), ms);
+/** Kurze Meldung; mit `back` 7 Sekunden lang und mit „Rückgängig“ */
+function toast(s, ms = 2600, back = null) {
+  const t = $('#toast'); if (!t) return; const off = () => { clearTimeout(_toastT); t.classList.remove('on'); t.querySelector('button')?.remove(); };
+  t.replaceChildren(h('span', s)); if (back) t.append(h('button', { onclick: () => { off(); back(); }, type: 'button' }, 'Rückgängig')); t.classList.add('on'); clearTimeout(_toastT); _toastT = setTimeout(off, back ? 7000 : ms);
 }
+/** Kleine Einträge verschwinden sofort und lassen sich zurückholen. Vor größeren Sachen fragt `ask`. */
+const undoable = (s, back) => toast(s, 0, back);
 const Notes = {
   s: pref('notes', { highHR: true, highHRLimit: 130, lowBattery: true, sleepReport: true, stepGoal: true, disconnect: false, restAlert: true, restHigh: 100, restLow: 40, system: false }),
   last: {},

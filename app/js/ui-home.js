@@ -11,7 +11,7 @@ const HomeStore = {
   init() { const p = Store.load('home.json'); this.pages = sig(Array.isArray(p) && p.length ? p : this.defaults()); },
   set(p) { p = p.map(l => l.filter(i => !(i.kind === 'folder' && !i.apps.length)).map(i => i.kind === 'folder' && i.apps.length === 1 ? { ...this.app(i.apps[0]), id: i.id } : i)); if (p.length > 1) p = p.filter(l => l.length); if (!p.length) p = [[]]; Store.save(p, 'home.json'); this.pages(p); },
   item(id) { return this.pages.peek().flat().find(i => i.id === id); }, without(id) { return this.pages.peek().map(l => l.filter(i => i.id !== id)); },
-  update(id, o) { this.set(this.pages.peek().map(l => l.map(i => i.id === id ? { ...i, ...o } : i))); }, remove(id) { this.set(this.without(id)); },
+  update(id, o) { this.set(this.pages.peek().map(l => l.map(i => i.id === id ? { ...i, ...o } : i))); }, remove(id) { const old = this.pages.peek(); this.set(this.without(id)); undoable('Von der Startseite entfernt.', () => { Store.save(old, 'home.json'); this.pages(old); }); },
   move(id, target, after) { const s = this.item(id), l = this.without(id), p = l.find(x => x.some(i => i.id === target)); if (!s || !p || id === target) return; p.splice(p.findIndex(i => i.id === target) + (after ? 1 : 0), 0, s); this.set(l); },
   toPage(id, n) { const s = this.item(id), l = this.without(id); if (!s) return; while (l.length <= n) l.push([]); l[n].push(s); this.set(l); },
   merge(id, into) { const s = this.item(id), d = this.item(into); if (!s || !d || s.kind !== 'app' || id === into) return; const n = d.kind === 'folder' ? { ...d, apps: d.apps.includes(s.dest) ? d.apps : [...d.apps, s.dest] } : { ...this.folder('Ordner', [d.dest, s.dest]), id: d.id }; this.set(this.without(id).map(l => l.map(i => i.id === into ? n : i))); },
