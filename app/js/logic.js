@@ -22,6 +22,22 @@ const Prof = {
   zones(hr, maxGap = 10) { const z = [0, 0, 0, 0, 0]; for (let i = 1; i < hr.length; i++) { const k = this.zone(hr[i].v); if (k) z[k - 1] += Math.min(maxGap, Math.trunc((hr[i].t - hr[i - 1].t) / 1000)); } return z; },
 };
 
+/** Körperdaten für das Kalorienziel. Rechnet auf Android (Body.kt), iPhone (Body.swift) und hier gleich. body.json bleibt in diesem Browser und geht nie in die Sicherung. */
+const Body = {
+  info: fileSig('body.json', { cm: null, male: null, activity: null, aim: null, asked: false }),
+  /** Tagesbedarf nach Mifflin-St Jeor, mal Bewegung (0 bis 2), plus oder minus Ziel (-1, 0, 1). Unter 18 gibt es keinen Vorschlag. */
+  goal(age, cm, kg, male, activity, aim) {
+    if (age < 18) return { kcal: null, note: 'YOUNG' }; const rest = 10 * kg + 6.25 * cm - 5 * age + (male === true ? 5 : male === false ? -161 : -78), light = aim < 0 && kg / (cm / 100) ** 2 < 18.5;
+    const need = rest * [1.4, 1.6, 1.8][clamp(activity, 0, 2)] + (light ? 0 : aim < 0 ? -400 : aim > 0 ? 300 : 0); return { kcal: clamp(Math.round(Math.max(need, rest, 1200) / 50) * 50, 1200, 4500), note: light ? 'LIGHT' : 'NONE' };
+  },
+  /** Leere Felder ändern nichts */
+  save(v, kcal) {
+    const p = profile.peek(), k = untrack(() => Food.kg()); if (v.age != null || v.kg != null || v.male != null) profile({ ...p, age: v.age ?? p.age, weightKg: v.kg == null ? p.weightKg : Math.round(v.kg), male: v.male ?? p.male });
+    if (v.kg != null && (k == null || Math.abs(k - v.kg) >= .1)) Food.importWeights([{ id: uuid(), date: Date.now(), kg: v.kg, fatPercent: null, source: 'Über dich' }]); if (kcal != null) Food.goals({ ...Food.goals.peek(), kcal });
+    this.info({ cm: v.cm, male: v.male, activity: v.activity, aim: v.aim, asked: this.info.peek().asked || v.age != null || v.kg != null });
+  },
+};
+
 // ------------------------------------------------------------ Serien und Abzeichen
 const BADGES = { STEPS: ['Schrittziel', '👟'], WATER: ['Wasserziel', '💧'], WORKOUT: ['Training', '🔥'], SLEEP: ['7 h+ Schlaf', '🌙'] };
 const Badges = {
@@ -118,7 +134,7 @@ const Lifts = {
   history(e) { return this.sets().filter(s => s.exercise === e).sort((a, b) => a.date - b.date); },
   best(e) { const l = this.history(e); return l.length ? Math.max(...l.map(rm1)) : null; },
   add(e, kg, reps) { const b = this.best(e), s = { id: uuid(), date: Date.now(), exercise: e, kg, reps }; this.sets([...this.sets.peek(), s]); if (b != null && rm1(s) > b + .01) Notes.post('🏆 Neuer Rekord: ' + exercise(e).name, `${nf(kg, 1)} kg × ${reps} (geschätztes Maximum ${nf(rm1(s), 1)} kg)`, 'pr'); Badges.record('WORKOUT'); },
-  remove(s) { this.sets(this.sets.peek().filter(x => x.id !== s.id)); },
+  remove(s) { this.sets(this.sets.peek().filter(x => x.id !== s.id)); }, restore(s) { this.sets([...this.sets.peek().filter(x => x.id !== s.id), s].sort((a, b) => a.date - b.date)); },
   today(e) { return this.history(e).filter(s => Day.isToday(s.date)); },
   last(e) { const o = this.history(e).filter(s => !Day.isToday(s.date)); return o.length ? o.filter(s => Day.same(s.date, o.at(-1).date)) : []; },
   suggestion(e) { const l = this.last(e); if (!l.length) return 'Erstes Mal: wähle ein Gewicht, mit dem du 10 saubere Wiederholungen schaffst.'; const top = Math.max(...l.map(s => s.kg)), a = l.filter(s => s.kg === top); if (a.length >= 2 && a.every(s => s.reps >= 12)) return `Steigern: ${nf(top + 2.5, 1)} kg × 8–10 (letztes Mal ${nf(top, 1)} kg × 12+)`; return `Heute: ${nf(top, 1)} kg, versuche ${Math.min(12, Math.min(...a.map(s => s.reps)) + 1)}+ Wiederholungen pro Satz`; },
@@ -148,7 +164,7 @@ const Plans = {
   /** Feste Pläne brauchen Pro, der KI-Plan nicht */
   visibleNext() { return Pro.active() || this.s().activeId === 'ai' ? this.next() : null; },
   progress(p) { return p.sessions.filter(x => this.isDone(x)).length / Math.max(1, p.sessions.length); },
-  start(p) { this.s({ activeId: p.id, done: this.s.peek().done.filter(d => !d.startsWith(p.id + '.')) }); }, end() { this.s({ ...this.s.peek(), activeId: null }); },
+  start(p) { this.s({ activeId: p.id, done: this.s.peek().done.filter(d => !d.startsWith(p.id + '.')) }); }, end() { const old = this.s.peek(); this.s({ ...old, activeId: null }); undoable('Plan beendet.', () => this.s({ ...this.s.peek(), activeId: old.activeId })); },
   complete(x) { const s = this.s.peek(); if (s.done.includes(x.id)) return; this.s({ ...s, done: [...s.done, x.id] }); const p = untrack(() => this.active()); if (p && untrack(() => this.progress(p)) >= 1) Notes.post('🏁 Plan geschafft: ' + p.name, `Alle ${p.sessions.length} Einheiten erledigt. Respekt!`, 'plan'); },
   miniDone(id) { const n = untrack(() => this.next()); if (n?.kind === 'mini' && n.mini === id) this.complete(n); },
   saveAi(p) { this.aiFile(p); const a = untrack(() => this.ai()); if (a) this.start(a); },
@@ -242,7 +258,7 @@ const Food = {
   addAgain(f, meal, day) { const e = { ...f, id: uuid(), meal, date: this.time(day) }; this.add(e); return e; },
   setGrams(f, grams) { this.foods(this.foods.peek().map(x => x.id === f.id ? { ...x, grams } : x)); },
   repeat(meal, day) { untrack(() => this.day(Day.add(day, -1))).filter(f => f.meal === meal).forEach(f => this.add({ ...f, id: uuid(), date: this.time(day) })); },
-  remove(f) { this.foods(this.foods.peek().filter(x => x.id !== f.id)); },
+  remove(f) { this.foods(this.foods.peek().filter(x => x.id !== f.id)); }, restore(f) { this.foods([...this.foods.peek().filter(x => x.id !== f.id), f].sort((a, b) => a.date - b.date)); },
   addWater(ml, day = Date.now()) { const g = this.goals.peek().waterMl; this.water([...this.water.peek(), { t: this.time(day), v: ml }]); const n = untrack(() => this.ml(day)); if (Day.isToday(day) && n >= g) { Badges.record('WATER'); if (n - ml < g) Notes.once('Wasserziel erreicht 💧', `${Math.trunc(g)} ml heute getrunken.`, 'water'); } },
   undoWater(day) { const l = this.water.peek().filter(w => Day.same(w.t, day)); if (!l.length) return; const x = l.reduce((a, b) => b.t > a.t ? b : a); this.water(this.water.peek().filter(w => w !== x)); },
   addWeight(kg, fat = null, source = 'Manuell') { this.weights([...this.weights.peek(), { id: uuid(), date: Date.now(), kg, fatPercent: fat, source }]); profile({ ...profile.peek(), weightKg: clamp(Math.round(kg), 30, 250) }); },
@@ -264,7 +280,7 @@ const Fasting = {
 };
 
 // ------------------------------------------------------------ Wohlbefinden (bleibt immer nur auf diesem Gerät)
-const LOCAL_ONLY = ['mood.json', 'cycle.json', 'meds.json', 'meds-taken.json', 'bp-diary.json'];
+const LOCAL_ONLY = ['mood.json', 'cycle.json', 'meds.json', 'meds-taken.json', 'bp-diary.json', 'body.json'];
 const Well = {
   moods: fileSig('mood.json', []), cycle: fileSig('cycle.json', []), cycleOn: pref('cycleOn', false), meds: fileSig('meds.json', []), taken: fileSig('meds-taken.json', {}),
   addMood(mood, energy, note) { this.moods([...this.moods.peek().filter(m => !Day.isToday(m.date)), { id: uuid(), date: Date.now(), mood, energy, note: note.slice(0, 200) }].sort((a, b) => a.date - b.date)); XP.add(5, 'Stimmung eingetragen'); },
