@@ -228,10 +228,14 @@ const Food = {
   day(d) { const s = Day.start(d), e = Day.add(s, 1); return this.foods().filter(f => f.date >= s && f.date < e); },
   ml(d) { const s = Day.start(d), e = Day.add(s, 1); return sum(this.water().filter(w => w.t >= s && w.t < e), w => w.v); },
   totals(d) { const l = this.day(d); return { kcal: sum(l, f => foodVal(f, 'kcal')), protein: sum(l, f => foodVal(f, 'protein')), carbs: sum(l, f => foodVal(f, 'carbs')), fat: sum(l, f => foodVal(f, 'fat')) }; },
-  recents() { const s = new Set(); return [...this.foods()].sort((a, b) => b.date - a.date).filter(f => !s.has(f.name) && s.add(f.name)).slice(0, 12); },
+  /** Zuletzt gegessen. Was es bei dieser Mahlzeit schon gab, steht zuerst. */
+  recents(meal) { const s = new Set(); return [...this.foods()].sort((a, b) => (b.meal === meal) - (a.meal === meal) || b.date - a.date).filter(f => !s.has(f.name) && s.add(f.name)).slice(0, 12); },
   time(day) { const n = Day.minute(Date.now()); return Day.isToday(day) ? Date.now() : Day.at(day, Math.trunc(n / 60), n % 60); },
   add(e) { this.foods([...this.foods.peek(), { id: uuid(), barcode: null, ...e }]); },
   addProduct(p, grams, meal, day) { this.add({ date: this.time(day), meal, name: p.name, grams, kcal100: p.kcal, protein100: p.protein, carbs100: p.carbs, fat100: p.fat, barcode: p.barcode || null }); },
+  /** Dasselbe Lebensmittel mit derselben Menge noch einmal eintragen */
+  addAgain(f, meal, day) { const e = { ...f, id: uuid(), meal, date: this.time(day) }; this.add(e); return e; },
+  setGrams(f, grams) { this.foods(this.foods.peek().map(x => x.id === f.id ? { ...x, grams } : x)); },
   repeat(meal, day) { untrack(() => this.day(Day.add(day, -1))).filter(f => f.meal === meal).forEach(f => this.add({ ...f, id: uuid(), date: this.time(day) })); },
   remove(f) { this.foods(this.foods.peek().filter(x => x.id !== f.id)); },
   addWater(ml, day = Date.now()) { const g = this.goals.peek().waterMl; this.water([...this.water.peek(), { t: this.time(day), v: ml }]); const n = untrack(() => this.ml(day)); if (Day.isToday(day) && n >= g) { Badges.record('WATER'); if (n - ml < g) Notes.once('Wasserziel erreicht 💧', `${Math.trunc(g)} ml heute getrunken.`, 'water'); } },

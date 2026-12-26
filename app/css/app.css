@@ -227,3 +227,6 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 .gsteps b{font-size:calc(17px*var(--fs));line-height:1.3}.gsteps span{color:var(--dim);font-size:calc(15px*var(--fs))}.gsteps .gway{margin-top:6px}.gsteps .gway b{display:block;color:var(--text);font-size:calc(15px*var(--fs))}
 .ghelpq{min-height:48px}.ghelpq b{font-weight:500;font-size:calc(15px*var(--fs))}.ghelp .body{padding-bottom:8px;font-size:calc(15px*var(--fs))}
 .glist{flex-direction:row;align-items:center;gap:12px;cursor:pointer}.glist>.ic:last-child{color:var(--dim)}.glist b{font-size:calc(16px*var(--fs))}.gintro{font-size:calc(16px*var(--fs));line-height:1.4;margin:0}
+/* Essen: Zeile zum Ändern der Menge, „Zuletzt gegessen“ */
+.foodrow{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:44px;text-align:left}.foodrow .grow{min-width:0;overflow-wrap:anywhere}.amount{flex:none;padding:5px 10px;border-radius:20px;background:var(--fill);white-space:nowrap}
+.recent{display:flex;align-items:center;gap:10px;min-height:56px}.recent>button:first-child{flex:1;min-width:0;text-align:left;padding:6px 0}.recent b,.recent small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent b{font-weight:500}.addbtn.done{background:var(--green);color:#fff}
