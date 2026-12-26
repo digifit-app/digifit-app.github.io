@@ -41,7 +41,7 @@ class FitCloud {
     this.cb = e => this.onNotify(bytesOf(e.target.value)); this.n.addEventListener('characteristicvaluechanged', this.cb); await this.n.startNotifications();
     try { const c = await (await this.server.getPrimaryService(0xFEE7)).getCharacteristic(0xFEA1), f = v => this.wechat(bytesOf(v)); c.addEventListener('characteristicvaluechanged', e => f(e.target.value)); f(await c.readValue()); await c.startNotifications(); } catch { }
     Watch.log('FitCloud-Dienst bereit, melde an…'); this.send(FC.AUTH, 19, FC.token());
-    this.login = this.after(20000, () => { if (this.logged) return; Watch.up({ status: 'BIND', caps: this.caps(), message: 'Die Uhr antwortet nicht auf die Anmeldung. Live-Werte laufen weiter. Uhr neu starten oder unten „Mit Uhr koppeln“ versuchen.' }); this.limited(); });
+    this.login = this.after(20000, () => { if (this.logged) return; Watch.up({ status: 'BIND', caps: this.caps(), message: 'Die Uhr antwortet nicht auf die Anmeldung. Live-Werte laufen weiter. Uhr neu starten oder auf „Mit Uhr koppeln“ versuchen.' }); this.limited(); });
   }
   after(ms, f) { const i = setTimeout(() => { if (!this.dead) f(); }, ms); this.t.push(i); return i; }
   loop(ms, f) { this.iv.push(setInterval(() => { if (!this.dead) f(); }, ms)); }
