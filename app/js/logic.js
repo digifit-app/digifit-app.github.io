@@ -65,27 +65,32 @@ const Adv = {
 const Workouts = {
   list: fileSig('workouts.json', []), run: sig(null), chosen: sig('RUN'), info: sig(''), busy: sig(false), lastBpm: null, lastAt: 0, tick: null, snap: 0,
   init() { const l = this.list.peek(); if (l.length) this.chosen(l.reduce((a, b) => a.start > b.start ? a : b).sport); this.recover(); },
-  recover() { const s = Store.load('workout-active.json'); if (!s) return; Store.del('workout-active.json'); if (s.now - s.start < 60000 || this.list.peek().some(w => w.start === s.start)) return; const v = s.hr.map(x => x.v); this.save(this.make(s.start, s.now, s.sport, s.kcal, v, s.zoneSeconds, s.hr)); Notes.post('Training gerettet', `${sport(s.sport).label}: ${Math.trunc((s.now - s.start) / 60000)} min. Die Seite war geschlossen, gespeichert ist der letzte Stand.`, 'wrec'); },
-  make: (start, end, sp, kcal, v, zoneSeconds, hr, meters = 0, route = []) => ({ start, end, sport: sp, kcal, avgHr: v.length ? Math.trunc(avg(v)) : 0, maxHr: v.length ? Math.trunc(Math.max(...v)) : 0, zoneSeconds, hr, exported: false, meters, route }),
+  recover() { const s = Store.load('workout-active.json'); if (!s) return; Store.del('workout-active.json'); const ms = s.now - s.start - (s.pausedMs || 0); if (ms < 60000 || this.list.peek().some(w => w.start === s.start)) return; const v = s.hr.map(x => x.v); this.save(this.make(s.start, s.now, s.sport, s.kcal, v, s.zoneSeconds, s.hr, 0, [], s.pausedMs)); Notes.post('Training gerettet', `${sport(s.sport).label}: ${Math.trunc(ms / 60000)} min. Die Seite war geschlossen, gespeichert ist der letzte Stand.`, 'wrec'); },
+  make: (start, end, sp, kcal, v, zoneSeconds, hr, meters = 0, route = [], pausedMs = 0) => ({ start, end, sport: sp, kcal, avgHr: v.length ? Math.trunc(avg(v)) : 0, maxHr: v.length ? Math.trunc(Math.max(...v)) : 0, zoneSeconds, hr, exported: false, meters, route, pausedSec: Math.trunc(pausedMs / 1000) }),
   active() { return !!this.run.peek() || this.busy.peek(); },
-  onBpm(v) { this.lastBpm = v; this.lastAt = Date.now(); const r = this.run.peek(); if (r && !(r.hr.length && this.lastAt - r.hr.at(-1).t < 5000)) this.run({ ...r, hr: [...r.hr, { t: this.lastAt, v }] }); },
+  onBpm(v) { this.lastBpm = v; this.lastAt = Date.now(); const r = this.run.peek(); if (r && !r.paused && !(r.hr.length && this.lastAt - r.hr.at(-1).t < 5000)) this.run({ ...r, hr: [...r.hr, { t: this.lastAt, v }] }); },
   recent(n = 6) { return [...new Set([...this.list()].sort((a, b) => b.start - a.start).map(w => w.sport).concat(['RUN', 'BIKE', 'WALK', 'GYM', 'HIKE', 'SWIM_POOL']))].slice(0, n); },
-  start(sp) { if (this.run.peek()) return; const now = Date.now(); this.run({ sport: sp, start: now, now, bpm: null, zone: 0, zoneSeconds: [0, 0, 0, 0, 0], kcal: 0, hr: [] }); this.info(''); this.snap = now; Wake.on(); this.tick = setInterval(() => this.step(), 1000); },
+  start(sp) { if (this.run.peek()) return; const now = Date.now(); this.run({ sport: sp, start: now, now, bpm: null, zone: 0, zoneSeconds: [0, 0, 0, 0, 0], kcal: 0, hr: [], paused: false, pausedMs: 0 }); this.info(''); this.snap = now; Wake.on(); this.tick = setInterval(() => this.step(), 1000); },
   step() {
-    const r = this.run.peek(); if (!r) return; const now = Date.now(), d = clamp((now - r.now) / 1000, 0, 5), bpm = now - this.lastAt < 15000 ? this.lastBpm : null, p = profile.peek(), z = bpm ? Prof.zone(bpm) : 0, zs = r.zoneSeconds.slice(); if (z) zs[z - 1] += Math.round(d);
-    this.run({ ...r, now, bpm, zone: z, zoneSeconds: zs, kcal: r.kcal + (bpm ? Prof.kcal(bpm) * d / 60 : sport(r.sport).met * p.weightKg * d / 3600) });
-    if (now - this.snap >= 30000) { this.snap = now; Store.save(this.run.peek(), 'workout-active.json'); }
+    const r = this.run.peek(); if (!r) return; const now = Date.now(), d = clamp((now - r.now) / 1000, 0, 5), bpm = now - this.lastAt < 15000 ? this.lastBpm : null, p = profile.peek(), z = bpm && !r.paused ? Prof.zone(bpm) : 0, zs = r.zoneSeconds.slice(); if (z) zs[z - 1] += Math.round(d);
+    if (r.paused) this.run({ ...r, now, bpm, zone: 0, pausedMs: r.pausedMs + now - r.now }); else this.run({ ...r, now, bpm, zone: z, zoneSeconds: zs, kcal: r.kcal + (bpm ? Prof.kcal(bpm) * d / 60 : sport(r.sport).met * p.weightKg * d / 3600) });
+    if (now - this.snap >= 30000) this.keep();
   },
+  keep() { this.snap = Date.now(); Store.save(this.run.peek(), 'workout-active.json'); },
+  /** Pause: Zeit, Kalorien und Pulszonen stehen still */
+  togglePause() { this.step(); const r = this.run.peek(); if (!r) return; this.run({ ...r, paused: !r.paused }); this.keep(); },
+  secs: r => Math.trunc((r.now - r.start - r.pausedMs) / 1000),
   stop(save = true, fallback) {
     const r = this.run.peek(); if (!r) return; clearInterval(this.tick); this.run(null); Wake.off(); Store.del('workout-active.json');
-    if (!save || (r.now - r.start) / 1000 < 60) { this.info(save ? 'Training verworfen (kürzer als 1 Minute).' : 'Training verworfen.'); return; }
-    this.save(this.make(r.start, r.now, r.sport, fallback && r.kcal < fallback / 2 ? fallback : r.kcal, r.hr.map(x => x.v), r.zoneSeconds, r.hr));
+    if (!save || this.secs(r) < 60) { this.info(save ? 'Training verworfen (kürzer als 1 Minute).' : 'Training verworfen.'); return; }
+    this.save(this.make(r.start, r.now, r.sport, fallback && r.kcal < fallback / 2 ? fallback : r.kcal, r.hr.map(x => x.v), r.zoneSeconds, r.hr, 0, [], r.pausedMs));
   },
-  save(w) { Badges.record('WORKOUT'); XP.workout((w.end - w.start) / 60000, w.meters); this.list([...this.list.peek(), w].sort((a, b) => a.start - b.start).slice(-1500)); this.info('Training gespeichert.'); Cloud.uploadWorkout(w); Social.postToFeed(w); },
+  save(w) { Badges.record('WORKOUT'); XP.workout(workSecs(w) / 60, w.meters); this.list([...this.list.peek(), w].sort((a, b) => a.start - b.start).slice(-1500)); this.info('Training gespeichert.'); Cloud.uploadWorkout(w); Social.postToFeed(w); },
   importMany(l) { const have = this.list.peek(), seen = new Set(), fresh = l.filter(n => { const k = Math.trunc(n.start / 60000); if (seen.has(k) || have.some(w => Math.abs(w.start - n.start) < 60000)) return false; seen.add(k); return true; }); if (fresh.length) { this.list([...have, ...fresh].sort((a, b) => a.start - b.start).slice(-1500)); fresh.forEach(w => Cloud.uploadWorkout(w)); } return fresh.length; },
   remove(w) { this.list(this.list.peek().filter(x => x.start !== w.start)); },
 };
-const durMin = w => Math.trunc((w.end - w.start) / 60000);
+/** Trainingszeit ohne Pausen */
+const workSecs = w => Math.trunc((w.end - w.start) / 1000) - (w.pausedSec || 0), durMin = w => Math.trunc(workSecs(w) / 60);
 
 // ------------------------------------------------------------ Rekorde
 const Records = {
