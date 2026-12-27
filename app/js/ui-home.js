@@ -43,7 +43,7 @@ function HomeScreen() {
   return h('div.home', dyn(() => h('header.htop', ed() ? [RoundBtn('add', 'Hinzufügen', () => AddToHome(HomeUi.page)), h('i.sp'), Pill('Neue Seite', () => go(HomeStore.newPage())), Pill('Fertig', () => ed(false), { filled: true })] : [
     h('button.pill.glass.watchpill', { onclick: () => Router.open('UHR'), type: 'button' }, () => { const u = Watch.ui(), on = Watch.on(u), b = Watch.live().battery; return [h('i.dot', { class: on ? 'on' : '' }), on ? 'Uhr' + (b ? ` · ${b} %` : '') : 'Uhr getrennt']; }), h('i.sp'),
     h('div.capsule.glass', h('button.iconbtn', { onclick: () => SearchOverlay(), 'aria-label': 'Suche', type: 'button' }, icon('search')), h('button.iconbtn', { onclick: () => ed(true), 'aria-label': 'Startseite bearbeiten', type: 'button' }, icon('edit', 22)), h('button.iconbtn', { onclick: () => Router.open('KONTO'), 'aria-label': 'Konto', type: 'button' }, icon('account_circle')))])),
-    pager, dyn(() => { const n = HomeStore.pages().length, c = cur(); return n > 1 ? h('div.dots', h('div.glass', Array.from({ length: n }, (_, i) => h('button', { class: i === c ? 'on' : '', 'aria-label': 'Seite ' + (i + 1), onclick: () => go(i), type: 'button' })))) : null; }));
+    WeekBanner(), pager, dyn(() => { const n = HomeStore.pages().length, c = cur(); return n > 1 ? h('div.dots', h('div.glass', Array.from({ length: n }, (_, i) => h('button', { class: i === c ? 'on' : '', 'aria-label': 'Seite ' + (i + 1), onclick: () => go(i), type: 'button' })))) : null; }));
 }
 function Grid(items, page, editing, go) {
   const pl = HomeStore.layout(items), rows = Math.max(5, ...pl.map(p => p.row + p.h)), g = h('div.hgrid', { style: { '--rows': rows } });
