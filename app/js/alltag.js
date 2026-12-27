@@ -25,8 +25,8 @@ const Everyday = {
       out.add.push(t); all.push({ ...e, stem, own: true, done: false, fresh: true, text: t });
     } return out;
   },
-  /** Kurze Antwort, wenn etwas schon draufstand oder wieder offen ist. '' = nichts zu sagen */
-  said(r) { const n = r.have; return n.length ? `${FamilyRules.names(n)} ${n.length === 1 ? 'steht' : 'stehen'} schon auf der Liste` : ''; },
+  /** Kurze Antwort, wenn etwas schon draufstand. '' = nichts zu sagen */
+  said: r => r.have.length ? 'Schon auf der Liste: ' + FamilyRules.names([...new Set(r.have)]) : '',
   // ------------------------------------------------------------ Einkaufsliste: Regale
   /** Reihenfolge wie beim Gang durch den Markt */
   AISLES: [['obst', 'Obst und Gemüse'], ['brot', 'Brot'], ['kuehl', 'Kühlregal'], ['fleisch', 'Fleisch und Fisch'], ['vorrat', 'Nudeln, Reis, Vorrat'], ['gewuerz', 'Öl, Gewürze, Soßen'], ['tk', 'Tiefkühl'], ['getr', 'Getränke'], ['haus', 'Haushalt und Drogerie'], ['sonst', 'Sonstiges']],
