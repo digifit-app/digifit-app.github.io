@@ -347,7 +347,8 @@ const ago = t => { if (!t) return 'nie'; const m = (Date.now() - new Date(t)) / 
   return m < 60 ? `vor ${Math.max(1, Math.round(m))} Min.` : m < 1440 ? `vor ${Math.round(m/60)} Std.` : `vor ${Math.round(m/1440)} T.`; };
 const SHOTS = [
   ['start','Startseite'],['live-werte','Live-Werte'],['training','Training'],['essen','Ernährung'],
-  ['essensplan','Essensplan'],['mein-tag','Mein Tag'],['statistik','Statistik'],['coach','KI-Coach']];
+  ['essensplan','Essensplan'],['mein-tag','Mein Tag'],['statistik','Statistik'],['coach','KI-Coach'],
+  ['trainingsplan','KI-Trainingsplan'],['wochenrueckblick','Wochenrückblick']];
 
 let me = null, users = [], stats = null, recovering = false;
 
