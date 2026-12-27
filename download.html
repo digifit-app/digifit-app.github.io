@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="DigiFit: Puls, Schlaf, Training und Essen an einem Ort. Im Browser, für Android und bald für das iPhone.">
+<meta name="description" content="Mach mehr aus deiner günstigen Smartwatch: DigiFit zeigt Puls, Schlaf, Training und Essen in einer App. Entwickelt für die Stahlgear Zeus 2.0.">
 <meta name="theme-color" content="#0B1B4D">
 <title>DigiFit – Fitness-App für Browser, Android und iPhone</title>
 <link rel="icon" href="app/icons/icon-192.png">
@@ -67,6 +67,13 @@ figcaption b{display:block;font-size:17px}figcaption{font-size:15px;color:var(--
 .vs tbody th,.vs tbody td{border-top:1px solid var(--edge)}
 .vs tbody th{position:relative;padding-left:60px;color:#DCE3FF;line-height:1.4}.vs tbody th b{display:block;font-size:19px;color:#fff;line-height:1.25;margin-bottom:3px}
 .vs tbody th::before{content:"";position:absolute;left:25px;top:19px;width:9px;height:17px;border:solid var(--green);border-width:0 3.5px 3.5px 0;transform:rotate(42deg)}
+#uhr .cards{align-items:stretch}.card.main{background:rgba(59,120,240,.24);border-color:#5B93FF}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.sub{font-size:24px;margin-top:22px}
+.fp{width:100%;border-collapse:collapse}.fp th,.fp td{padding:14px 12px;border-top:1px solid var(--edge);text-align:center;font-weight:500}.fp th:first-child{text-align:left;font-weight:400;padding-left:0;line-height:1.4}.fp th b{display:block}
+.fp thead th{border:0;font-size:18px;font-weight:700}.fp th:nth-child(n+2),.fp td{width:130px}.fp td:last-child,.fp thead th:last-child{background:rgba(255,55,95,.13)}.fp thead th:last-child{border-radius:16px 16px 0 0}.fp tbody tr:last-child td:last-child{border-radius:0 0 16px 16px}
+.fp [data-y]{color:var(--green);font-weight:700}.fp [data-n]{color:var(--dim)}
+.abo{margin:0;display:grid;gap:14px 32px;grid-template-columns:repeat(2,minmax(0,1fr))}.abo>div{border-top:1px solid var(--edge);padding-top:14px}.abo dt{font-weight:700;font-size:18px}.abo dd{margin:4px 0 0;color:var(--dim)}
+.who{gap:18px;padding:28px}.who .lead{max-width:40em}
 .price{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 .amt{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.amt small{font-size:16px;font-weight:500;letter-spacing:0}
 .plans{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.plans>div{background:rgba(255,255,255,.07);border-radius:20px;padding:18px;display:grid;gap:8px;align-content:space-between}
@@ -74,7 +81,7 @@ figcaption b{display:block;font-size:17px}figcaption{font-size:15px;color:var(--
 .ok{background:rgba(76,217,100,.16);border:1px solid var(--green);border-radius:20px;padding:16px 20px;margin-top:14px;display:none}
 footer{margin-top:64px;border-top:1px solid var(--edge);padding-block:26px 50px;color:var(--dim);font-size:15px;display:grid;gap:6px}footer a{display:inline-flex;align-items:center;min-height:44px;margin-right:18px}
 @media(max-width:900px){.cards,.price{grid-template-columns:minmax(0,1fr)}.intro{grid-template-columns:minmax(0,1fr)}.intro>div:first-child{padding-bottom:8px}.phones{height:430px;overflow:hidden;margin-inline:-20px}}
-@media(max-width:560px){.top{gap:14px}.top a:not(.logo){font-size:15px}.top .tab{padding:0 14px}.logo{font-size:18px;gap:8px}.logo img{width:32px;height:32px}.vs th,.vs td{padding:14px 12px}.vs tbody td{font-size:15px;line-height:1.35}.vs tbody th{padding-left:38px;font-size:15px}.vs tbody th b{font-size:17px}.vs tbody th::before{left:13px;top:15px}.row{width:100%}.row .btn{width:100%}.phones img{width:206px;margin-left:-103px}.plans{grid-template-columns:minmax(0,1fr)}section.w{padding-top:52px}}
+@media(max-width:560px){.top{gap:14px}.top a:not(.logo){font-size:15px}.top .tab{padding:0 14px}.logo{font-size:18px;gap:8px}.logo img{width:32px;height:32px}.vs th,.vs td{padding:14px 12px}.vs tbody td{font-size:15px;line-height:1.35}.vs tbody th{padding-left:38px;font-size:15px}.vs tbody th b{font-size:17px}.vs tbody th::before{left:13px;top:15px}.row{width:100%}.row .btn{width:100%}.phones img{width:206px;margin-left:-103px}.plans,.abo{grid-template-columns:minmax(0,1fr)}.fp th,.fp td{padding-inline:6px}.fp th:nth-child(n+2),.fp td{width:78px}.who{padding:22px}section.w{padding-top:52px}}
 @media(max-width:374px){.top a[href="#holen"]{display:none}.vs th:first-child{width:58%}.vs tbody td{font-size:14px;hyphens:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -87,10 +94,10 @@ footer{margin-top:64px;border-top:1px solid var(--edge);padding-block:26px 50px;
     <div class="ok" id="ok" role="status">Danke! Dein Pro-Testkauf hat geklappt. (Testmodus, es wurde nichts abgebucht.)<br>So kommt Pro in die App: DigiFit öffnen und im Bereich „Konto“ mit <b>derselben E-Mail-Adresse</b> anmelden, die du beim Kauf angegeben hast. Pro ist dann sofort aktiv.</div>
     <div class="intro">
       <div>
-        <h1>Puls, Schlaf, Training und Essen in einer App</h1>
-        <p class="lead">DigiFit liest deine Smartwatch aus, plant dein Training und deine Mahlzeiten und beantwortet deine Fragen mit einem KI-Coach.</p>
+        <h1>Mach mehr aus deiner günstigen Smartwatch</h1>
+        <p class="lead">DigiFit bringt Puls, Schlaf, Training und Essen in eine App und beantwortet deine Fragen mit einem KI-Coach. Entwickelt für die <b>Stahlgear Zeus 2.0</b>.</p>
         <div class="row"><a class="btn main" id="start" href="app/">Kostenlos im Browser starten</a><a class="btn" href="app/index.html#demo">Erst mal ansehen</a></div>
-        <p class="small" id="startNote">Ohne Konto und ohne Installation. „Erst mal ansehen“ zeigt DigiFit mit Beispieldaten.</p>
+        <p class="small" id="startNote">Ohne Konto und ohne Installation. „Erst mal ansehen“ zeigt DigiFit mit Beispieldaten. <a href="#uhr">Passt meine Uhr?</a></p>
       </div>
       <div class="phones"><img src="screens/live-werte.jpg" alt="Live-Werte: Puls, Sauerstoff, Blutdruck und Stress"><img src="screens/statistik.jpg" alt="Statistik mit Schlafphasen und Schritten"><img src="screens/start.jpg" alt="Startseite mit Puls, Tagesform, Schritten und Schlaf"></div>
     </div>
@@ -108,11 +115,21 @@ footer{margin-top:64px;border-top:1px solid var(--edge);padding-block:26px 50px;
       <tr><th scope="row"><b>Keine Werbung</b>Auch nicht in der kostenlosen Version</th><td>Werbung, bis du bezahlst</td></tr>
       <tr><th scope="row"><b>Das Wichtigste ist kostenlos</b>Live-Puls, GPS-Training und Essen eintragen</th><td>Wichtige Funktionen nur im Abo</td></tr>
       <tr><th scope="row"><b>Deine Werte gehören dir</b>Auf unseren Server kommen sie nur mit deiner Einwilligung</th><td>Werte liegen beim Anbieter</td></tr>
-      <tr><th scope="row"><b>Freie Wahl beim Gerät</b>Uhren der App FitCloudPro, zum Beispiel Stahlgear Zeus 2.0, und Pulsgurte mit Bluetooth</th><td>Nur mit dem eigenen Gerät der Marke</td></tr>
+      <tr><th scope="row"><b>Gemacht für günstige Uhren</b>Entwickelt für die Stahlgear Zeus 2.0</th><td>Volle Funktion nur mit der Uhr der eigenen Marke</td></tr>
     </tbody>
   </table>
   <div class="row"><a class="btn main" href="app/">Kostenlos im Browser starten</a><a class="btn" href="#holen">Für mein Handy holen</a></div>
   <p class="small">Ein Konto brauchst du nur für Extras wie KI-Coach, Sicherung und Freunde. Uhr und Pulsgurt verbindest du auf Android oder am Computer in Chrome oder Edge. „Oft bei anderen“ meint verbreitete Fitness-, Ernährungs- und Schlaf-Apps, Stand Dezember 2026. Nicht jeder Punkt trifft auf jede App zu.</p>
+</section>
+
+<section class="w" id="uhr">
+  <h2>Passt deine Uhr?</h2>
+  <div class="cards">
+    <article class="card main"><h3>Stahlgear Zeus 2.0</h3><p>Ja. Für diese Uhr ist DigiFit entwickelt. Du siehst Live-Puls, Sauerstoff, Schritte und Schlaf.</p></article>
+    <article class="card"><h3>Andere günstige Uhren</h3><p>Vielleicht. Läuft deine Uhr mit der App FitCloudPro, kann sie funktionieren. Getestet haben wir das nicht. Verbinde sie erst kostenlos, bevor du Pro kaufst.</p></article>
+    <article class="card"><h3>Pulsgurt oder keine Uhr</h3><p>Geht auch. Pulsgurte mit Bluetooth-Standard liefern den Live-Puls. Training mit GPS, Essen und KI-Coach brauchen gar kein Gerät.</p></article>
+  </div>
+  <p class="small">Verbinden kannst du deine Uhr in der Android-App oder in Chrome und Edge am Computer und auf Android. Im Browser auf dem iPhone geht das nicht, dafür kommt die iPhone-App. DigiFit ist ein eigenes Angebot und gehört nicht zu Stahlgear oder FitCloudPro.</p>
 </section>
 
 <section class="w" id="holen">
@@ -173,7 +190,7 @@ footer{margin-top:64px;border-top:1px solid var(--edge);padding-block:26px 50px;
   <div class="shots" tabindex="0" aria-label="Bildschirmfotos">
     <figure><img src="screens/training.jpg" alt="Seite Training" loading="lazy"><figcaption><b>Training</b>73 Sportarten, mit Karte, Strecke und Puls</figcaption></figure>
     <figure><img src="screens/trainingsplan.jpg" alt="Seite Trainingsplan" loading="lazy"><figcaption><b>Trainingsplan</b>Wochen, die auf deine Rückmeldung reagieren</figcaption></figure>
-    <figure><img src="screens/mein-tag.jpg" alt="Seite Mein Tag" loading="lazy"><figcaption><b>Mein Tag</b>Tagesform, Belastung und Schlaf-Score</figcaption></figure>
+    <figure><img src="screens/mein-tag.jpg" alt="Seite Mein Tag" loading="lazy"><figcaption><b>Mein Tag</b>Tagesform, Belastung und Schlaf-Score (Pro)</figcaption></figure>
     <figure><img src="screens/essen.jpg" alt="Seite Ernährung" loading="lazy"><figcaption><b>Essen</b>Kalorien und Nährwerte, auch per Foto</figcaption></figure>
     <figure><img src="screens/essensplan.jpg" alt="Seite Essensplan" loading="lazy"><figcaption><b>Essensplan</b>Rezepte für die Woche samt Einkaufsliste</figcaption></figure>
     <figure><img src="screens/coach.jpg" alt="Seite Coach" loading="lazy"><figcaption><b>Coach</b>Beantwortet Fragen und kennt deine Tageswerte</figcaption></figure>
@@ -188,25 +205,12 @@ footer{margin-top:64px;border-top:1px solid var(--edge);padding-block:26px 50px;
     <article class="card">
       <h3>Free</h3>
       <div class="amt">0 € <small>für immer</small></div>
-      <ul class="tick">
-        <li>Uhr verbinden, Live-Puls mit Herz</li>
-        <li>SpO₂, Schritte, Schlaf, Training</li>
-        <li>Apple Health und Health Connect</li>
-        <li>Statistik der letzten 7 Tage</li>
-        <li>KI-Coach: 3 Anfragen am Tag</li>
-      </ul>
+      <p>Uhr, Live-Puls, Training mit GPS und Essen eintragen. Den KI-Coach und den Essensplan kannst du auch ohne Pro nutzen, mit weniger Anfragen.</p>
       <a class="btn" href="#holen">Kostenlos holen</a>
     </article>
     <article class="card">
       <h3>Pro</h3>
-      <ul class="tick">
-        <li>Alles aus Free</li>
-        <li>KI-Coach: 25 Anfragen am Tag</li>
-        <li>Tagesform, Belastung, Schlaf-Score</li>
-        <li>Trainingspläne, Kraft-Logbuch, GPS-Routen</li>
-        <li>Ganzer Verlauf, Sicherung auf dem Server</li>
-        <li>Freunde, Ranglisten, Challenges</li>
-      </ul>
+      <p>Alles aus Free, dazu mehr KI-Anfragen, Tagesform, Schlaf-Score, Kraft-Logbuch, der ganze Verlauf und Freunde.</p>
       <div class="plans">
         <div><b>Jährlich</b><div class="amt">34,99 € <small>im Jahr</small></div><span class="small">Rund 2,92 € im Monat, du sparst über 40 %</span><a class="btn main" href="https://buy.stripe.com/test_bJe7sE7H7cAxbCqepJ1Nu05" rel="noopener" aria-label="Pro jährlich, 7 Tage gratis testen">7 Tage gratis testen</a></div>
         <div><b>Monatlich</b><div class="amt">4,99 € <small>im Monat</small></div><span class="small">Jederzeit kündbar</span><a class="btn" href="https://buy.stripe.com/test_fZu4gs2mN8khaymdlF1Nu04" rel="noopener" aria-label="Pro monatlich, 7 Tage gratis testen">7 Tage gratis testen</a></div>
@@ -214,8 +218,46 @@ footer{margin-top:64px;border-top:1px solid var(--edge);padding-block:26px 50px;
       <p class="small"><b>Nach dem Kauf:</b> In DigiFit mit derselben E-Mail-Adresse anmelden, die du beim Bezahlen angibst. Dann ist Pro sofort freigeschaltet.</p>
     </article>
   </div>
+  <h3 class="sub">Was ist wo drin?</h3>
+  <table class="fp">
+    <thead><tr><th scope="col"><span class="sr">Funktion</span></th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Live-Puls, Sauerstoff, Schritte, Schlaf</th><td data-y>ja</td><td data-y>ja</td></tr>
+      <tr><th scope="row">Training mit GPS, Essen eintragen</th><td data-y>ja</td><td data-y>ja</td></tr>
+      <tr><th scope="row"><b>KI-Anfragen</b>Coach, Essensplan, KI-Trainingsplan und Foto-Erkennung zusammen</th><td>3 am Tag</td><td>25 am Tag</td></tr>
+      <tr><th scope="row">Verlauf und Statistik</th><td>7 Tage</td><td>alles</td></tr>
+      <tr><th scope="row">Tagesform, Belastung, Schlaf-Score</th><td data-n>nein</td><td data-y>ja</td></tr>
+      <tr><th scope="row">Feste Trainingspläne, Kraft-Logbuch, GPS-Routen</th><td data-n>nein</td><td data-y>ja</td></tr>
+      <tr><th scope="row">Sicherung auf dem Server</th><td data-n>nein</td><td data-y>ja</td></tr>
+      <tr><th scope="row">Freunde, Ranglisten, Challenges</th><td data-n>nein</td><td data-y>ja</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Für KI-Anfragen, Sicherung und Freunde brauchst du ein kostenloses Konto. <span id="soon2" hidden>KI-Trainingsplan und Essensplan gibt es zurzeit im Browser, auf Android kommen sie mit dem nächsten Update.</span></p>
+  <h3 class="sub">Ein Abo statt mehrerer</h3>
+  <p class="dim">Zahlst du schon für eine dieser Apps? Dann schau, ob dir Pro stattdessen reicht. Es kostet im Jahresabo rund 2,92 € im Monat.</p>
+  <dl class="abo">
+    <div><dt>Statt Lauf-App</dt><dd>Strecken aufzeichnen, Routen nachlaufen, Trainingspläne, Ranglisten mit Freunden</dd></div>
+    <div><dt>Statt Kraft-App</dt><dd>Kraft-Logbuch mit Sätzen, Gewichten und Rekorden</dd></div>
+    <div><dt>Statt Ernährungs-App</dt><dd>Kalorien und Nährwerte, Essen per Foto, Essensplan mit Einkaufsliste</dd></div>
+    <div><dt>Statt Schlaf-App</dt><dd>Schlaf-Score, Tagesform und Belastung aus den Werten deiner Uhr</dd></div>
+  </dl>
+  <p class="small">Teste Pro 7 Tage gratis, bevor du ein anderes Abo kündigst.</p>
   <p class="test"><b>Testmodus:</b> Hier wird nichts echt abgebucht. Zum Ausprobieren die Testkarte <b>4242 4242 4242 4242</b>, ein Datum in der Zukunft und eine beliebige Prüfziffer nehmen.</p>
   <p class="small">Es gelten die <a href="agb.html">AGB mit Widerrufsbelehrung</a> und die <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+</section>
+
+<section class="w" id="wer">
+  <h2>Wer hinter DigiFit steht</h2>
+  <div class="card who">
+    <p class="lead"><b data-c="owner">…</b> aus Oldenburg bietet DigiFit an. Kein Konzern und keine anonyme Firma: Name, Anschrift und Telefonnummer stehen im <a href="impressum.html">Impressum</a>.</p>
+    <ul class="tick">
+      <li>Fragen und Kritik gehen direkt an <span data-c="email">…</span></li>
+      <li>Wir verkaufen keine Daten und zeigen keine Werbung</li>
+      <li>Werte, die du sicherst, liegen auf einem Server in der EU (Irland)</li>
+      <li>Kündigen, widerrufen und Konto löschen geht direkt auf dieser Seite, ganz unten</li>
+    </ul>
+    <p class="small">Für KI-Funktionen gehen die nötigen Angaben nach deiner Einwilligung an den KI-Anbieter Anthropic. Alles dazu steht in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+  </div>
 </section>
 </main>
 <footer class="w">
@@ -231,7 +273,7 @@ const REPOS = ['ericwarnken1-star/zeus-android', 'ericwarnken1-star/zeus-ios'];
 const $ = id => document.getElementById(id);
 // Das passende Angebot nach vorne holen
 const UA = navigator.userAgent, KIND = /Android/i.test(UA) ? 'android' : /iPhone|iPad|iPod/.test(UA) || (/Mac/.test(UA) && navigator.maxTouchPoints > 1) ? 'iphone' : 'web';
-{ const c = $(KIND); c.classList.add('you'); c.parentNode.prepend(c); if (KIND === 'android') { $('start').href = '#android'; $('start').textContent = 'Android-App holen'; $('startNote').textContent = 'Kostenlos. „Erst mal ansehen“ zeigt DigiFit im Browser mit Beispieldaten.'; } }
+{ const c = $(KIND); c.classList.add('you'); c.parentNode.prepend(c); if (KIND === 'android') { $('start').href = '#android'; $('start').textContent = 'Android-App holen'; $('startNote').firstChild.data = 'Kostenlos. „Erst mal ansehen“ zeigt DigiFit im Browser mit Beispieldaten. '; } }
 if (new URLSearchParams(location.search).has('gekauft')) $('ok').style.display = 'block';
 const mb = n => (n / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB';
 const day = t => new Date(t).toLocaleDateString('de-DE');
@@ -252,7 +294,7 @@ function show(id, rel, asset) {
     const a = $('apk'); a.href = v.url || 'android/DigiFit.apk'; a.classList.remove('off');
     $('apkMeta').textContent = `Version ${v.versionName || ''}${v.versionCode ? ' (' + v.versionCode + ')' : ''}`;
     // Bis 2.5 (11) fehlen auf Android ein paar der gezeigten Seiten
-    $('soon').hidden = !(v.versionCode <= 11);
+    $('soon').hidden = $('soon2').hidden = !(v.versionCode <= 11);
     if (v.notes) { $('news').lastElementChild.textContent = (Array.isArray(v.notes) ? v.notes.join('\n') : v.notes).replace(/^Neu:\s*/, ''); $('news').hidden = false; }
   } catch {
     const apk = find('.apk'); const a = $('apk');
