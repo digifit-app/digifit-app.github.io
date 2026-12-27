@@ -385,3 +385,10 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 .dlg:focus-visible{outline:none}
 .intro .ohead{min-height:44px}.introbody .link{align-self:center}
 .chat{-webkit-mask:linear-gradient(#000 calc(100% - 18px),transparent);mask:linear-gradient(#000 calc(100% - 18px),transparent)}
+/* Gesundheit: Medikamente von heute, die letzten 7 Tage, Nächte blättern, Achse unter der Blutdruck-Kurve */
+.medrow{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:5px 0;text-align:left}.medrow .grow{flex:1;min-width:0}.medrow .grow>*{display:block;overflow-wrap:anywhere}.medrow .grow b{font-size:calc(16px*var(--fs));font-weight:600}.medrow[aria-checked=true] .grow b{color:var(--dim)}.mtime{flex:none;min-width:50px;font-size:calc(16px*var(--fs))}
+.medrow>i{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--dim);display:grid;place-items:center;color:var(--on)}.medrow[aria-checked=true]>i{background:var(--accent);border-color:var(--accent)}
+.medweek{display:flex;justify-content:space-between}.medweek span{display:grid;justify-items:center;gap:4px}.medweek i{width:26px;height:26px;border-radius:50%;border:2px solid color-mix(in srgb,var(--dim) 60%,transparent);display:grid;place-items:center;color:#fff}.medweek .full{background:var(--c);border-color:var(--c)}.medweek .half{border-color:var(--c);background:radial-gradient(circle,var(--c) 0 6px,transparent 6.5px)}.medweek .none{border:0}.medweek .none:before{content:"";width:10px;height:2px;border-radius:2px;background:var(--dim);opacity:.5}.medweek .now{font-weight:700}
+.nights{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:-4px -8px}.nights b{font-weight:600;text-align:center}.nights .round{color:var(--accent)}.nights .round:disabled{color:var(--dim);opacity:.35}.nights .left .ic{transform:scaleX(-1)}
+.bpaxis{display:flex;justify-content:space-between;padding-left:32px;margin-top:-6px}.nface{font-size:24px;flex:none}.t14{font-size:calc(14px*var(--fs))}
+.docpart .swrow{min-height:0}.docpart small{display:block}
