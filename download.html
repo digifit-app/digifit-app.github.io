@@ -138,6 +138,7 @@ footer{margin-top:64px;border-top:1px solid var(--edge);padding-block:26px 50px;
 
 <section aria-labelledby="blick" style="padding-top:64px">
   <h2 class="w" id="blick">Das steckt drin</h2>
+  <p class="w dim" id="soon" hidden>Im Browser gibt es schon alles davon. Der neue Trainingsplan, der Essensplan und der Wochenrückblick kommen auf Android mit dem nächsten Update.</p>
   <div class="shots" tabindex="0" aria-label="Bildschirmfotos">
     <figure><img src="screens/training.jpg" alt="Seite Training" loading="lazy"><figcaption><b>Training</b>73 Sportarten, mit Karte, Strecke und Puls</figcaption></figure>
     <figure><img src="screens/trainingsplan.jpg" alt="Seite Trainingsplan" loading="lazy"><figcaption><b>Trainingsplan</b>Wochen, die auf deine Rückmeldung reagieren</figcaption></figure>
@@ -219,6 +220,8 @@ function show(id, rel, asset) {
     const v = await (await fetch('android/version.json', { cache: 'no-store' })).json();
     const a = $('apk'); a.href = v.url || 'android/DigiFit.apk'; a.classList.remove('off');
     $('apkMeta').textContent = `Version ${v.versionName || ''}${v.versionCode ? ' (' + v.versionCode + ')' : ''}`;
+    // Bis 2.5 (11) fehlen auf Android ein paar der gezeigten Seiten
+    $('soon').hidden = !(v.versionCode <= 11);
     if (v.notes) { $('news').lastElementChild.textContent = (Array.isArray(v.notes) ? v.notes.join('\n') : v.notes).replace(/^Neu:\s*/, ''); $('news').hidden = false; }
   } catch {
     const apk = find('.apk'); const a = $('apk');
