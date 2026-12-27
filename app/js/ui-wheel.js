@@ -1,7 +1,7 @@
 /* Menü „Mehr“: Scheibe zum Drehen mit einer Karte je Bereich, oder dieselben Karten als Liste */
 'use strict';
 const AREAS = [
-  ['Mein Tag', 'Mein Tag', 'TAGESFORM', 'TAGESFORM', ['STATISTIK', 'BERICHT', 'LEVEL']], ['Training', 'Training', 'F_TRAINING', 'TRAINING', ['GPS', 'KRAFT', 'PLAN', 'GERAETE', 'ROUTEN']],
+  ['Mein Tag', 'Mein Tag', 'TAGESFORM', 'TAGESFORM', ['STATISTIK', 'BERICHT', 'LEVEL']], ['Training', 'Training', 'F_TRAINING', 'TRAINING', ['GPS', 'KRAFT', 'PLAN', 'GERAETE', 'ROUTEN', 'ENTDECKEN']],
   ['Ernährung', 'Essen', 'ERNAEHRUNG', 'ERNAEHRUNG', ['ESSEN', 'FOTO_ESSEN', 'WASSER', 'ZIELE']], ['Uhr & Live-Werte', 'Uhr', 'UHR', 'UHR', ['LIVE', 'WAAGEN', 'ANLEITUNG']],
   ['Wohlbefinden', 'Wohl', 'F_WOHL', 'F_WOHL', ['BLUTDRUCK', 'STIMMUNG', 'ZYKLUS', 'MEDIS', 'ATMEN']], ['Coach', 'Coach', 'COACH', 'COACH', ['PLAN', 'FOTO_ESSEN', 'BERICHT']],
   ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'WUSEL']], ['Einstellungen', 'Einstellungen', 'AUSSEHEN', 'F_MEHR', ['AUSSEHEN', 'KONTO', 'IMPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
