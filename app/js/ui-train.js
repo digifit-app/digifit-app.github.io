@@ -5,7 +5,7 @@ const AREA_HUE = { kraft: Hue.training, ausdauer: Hue.steps, beweglich: Hue.dist
 const TRAIN_HUE = { kraft: ['#6A48E0', '#4A2FB8'], ausdauer: ['#CF4417', '#A0185A'], beweglich: ['#1A8045', '#0F6B5C'], balance: ['#1878BE', '#0F4E96'], erholung: ['#12808C', '#0E5A73'] };
 const trainHue = a => TRAIN_HUE[a] || TRAIN_HUE.kraft;
 const trainIcon = s => ({ bike: 'bike', ergo: 'bike', walk: 'directions_walk', swim: 'waves' })[s.sport] || (s.sport ? 'directions_run' : { kraft: 'fitness_center', ausdauer: 'local_fire_department', erholung: 'air' }[s.area] || 'self_improvement');
-const trainLen = s => s % 60 === 0 ? s / 60 + ' min' : s < 60 ? s + ' s' : mmss(s) + ' min';
+const trainLen = s => s % 60 === 0 || s >= 600 ? Math.round(s / 60) + ' min' : s < 60 ? s + ' s' : mmss(s) + ' min';
 /** Abgeleiteter Wert, der nur meldet, wenn er sich wirklich ändert */
 const pick = f => { const s = sig(untrack(f)); effect(() => s(f())); return s; };
 const zoneVar = z => ({ '--z': ZONE_COLORS[clamp(z, 1, 5) - 1] });

@@ -180,8 +180,8 @@ const Geo = {
   async init() { try { const p = await navigator.permissions.query({ name: 'geolocation' }); this.allowed(p.state === 'granted'); p.onchange = () => this.allowed(p.state === 'granted'); } catch { } },
   get() { if (DEMO) return Promise.resolve({ lat: 52.51, lon: 13.38 }); return new Promise((r, j) => { if (!navigator.geolocation) return j(Error('Dieser Browser kennt keinen Standort.')); if (this.last && Date.now() - this.last.t < 600e3) return r(this.last); navigator.geolocation.getCurrentPosition(p => { this.last = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }; this.allowed(true); r(this.last); }, e => j(Error(GEO_ERR[e.code] || 'Standort nicht verfügbar.')), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600e3 }); }); },
 };
-/** Zeit zum Vorlesen: „45 Sekunden“, „eine Minute“, „2 Minuten 30“ */
-const spokenTime = s => { const m = Math.trunc(s / 60), r = s % 60; return !m ? r + ' Sekunden' : (m === 1 ? 'eine Minute' : m + ' Minuten') + (r ? ' ' + r : ''); };
+/** Zeit zum Vorlesen: „45 Sekunden“, „eine Minute“, „2 Minuten 30“, ab zehn Minuten nur ganze */
+const spokenTime = s => { if (s >= 600) s = Math.round(s / 60) * 60; const m = Math.trunc(s / 60), r = s % 60; return !m ? r + ' Sekunden' : (m === 1 ? 'eine Minute' : m + ' Minuten') + (r ? ' ' + r : ''); };
 const RUN0 = { sport: 'RUN', running: false, paused: false, start: 0, route: [], meters: 0, elapsed: 0, splits: [], hr: [], iv: '', result: '', gps: '', plan: null, follow: null, guide: [], wasFollow: false, race: null };
 const Run = {
   s: sig(RUN0), voice: pref('voiceCoach', true), raceMode: pref('raceMode', 'last'), rival: null, watch: null, timer: null, lastTick: 0, splitAt: 0, ivNow: -2, hrAt: 0, snapAt: 0, gap: false, liveAt: 0,
