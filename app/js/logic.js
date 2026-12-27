@@ -127,23 +127,24 @@ const Records = {
     if (live.restingHR.length) { const m = live.restingHR.reduce((a, b) => b.v < a.v ? b : a); o.push(['Tiefster Ruhepuls', Math.trunc(m.v) + ' BPM', m.t]); }
     const sl = top([...by(hd.sleep.filter(s => s.stage !== 'AWAKE'), nightOf)].map(([k, l]) => [k, sum(l, s => s.end - s.start) / H])); if (sl) o.push(['Längster Schlaf', nf(sl[1], 1) + ' h', sl[0]]);
     const r = this.run(); if (r.fastestKm) o.push(['Schnellster km', pace(r.fastestKm) + ' min']); if (r.fastest5k) o.push(['Schnellste 5 km', mmss(r.fastest5k) + ' min']); if (r.longestMeters) o.push(['Längste GPS-Strecke', nf(r.longestMeters / 1000, 2) + ' km']); if (r.meters) o.push(['GPS-Kilometer gesamt', nf(r.meters / 1000, 1) + ' km']);
-    [...by(Lifts.sets(), s => s.exercise)].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([e, l]) => { const b = l.reduce((x, y) => rm1(y) > rm1(x) ? y : x); o.push([exercise(e).name, `${nf(b.kg, 1)} kg × ${b.reps}`, b.date]); });
+    [...by(Lifts.sets(), s => s.exercise)].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([e, l]) => { const k = Lifts.kind(e), v = LiftRules.byReps(k, l) ? s => s.kg > 0 ? -1 : s.reps : rm1, b = l.reduce((x, y) => v(y) > v(x) ? y : x); o.push([exercise(e).name, LiftRules.set(k, b), b.date]); });
     return o;
   },
 };
 // ------------------------------------------------------------ Kraft-Logbuch
-const rm1 = s => s.reps <= 1 ? s.kg : s.kg * (1 + s.reps / 30);
+const rm1 = LiftRules.rm1;
 const Lifts = {
   sets: fileSig('lifts.json', []),
   history(e) { return this.sets().filter(s => s.exercise === e).sort((a, b) => a.date - b.date); },
-  best(e) { const l = this.history(e); return l.length ? Math.max(...l.map(rm1)) : null; },
-  add(e, kg, reps) { const b = this.best(e), s = { id: uuid(), date: Date.now(), exercise: e, kg, reps }; this.sets([...this.sets.peek(), s]); if (b != null && rm1(s) > b + .01) Notes.post('🏆 Neuer Rekord: ' + exercise(e).name, `${nf(kg, 1)} kg × ${reps} (geschätztes Maximum ${nf(rm1(s), 1)} kg)`, 'pr'); Badges.record('WORKOUT'); },
+  best(e) { const l = this.history(e); return l.length ? Math.max(...l.map(rm1)) : null; }, kind: e => LiftRules.kind(e), short(e) { return LiftRules.short(this.kind(e), this.history(e)); }, record(e) { return LiftRules.record(this.kind(e), this.history(e)); },
+  add(e, kg, reps) { const old = untrack(() => this.history(e)), k = this.kind(e), s = { id: uuid(), date: Date.now(), exercise: e, kg, reps }; this.sets([...this.sets.peek(), s]); if (LiftRules.beats(k, old, s)) Notes.post('🏆 Neuer Rekord: ' + exercise(e).name, LiftRules.set(k, s) + (kg > 0 ? ` (geschätztes Maximum ${LiftRules.kg(rm1(s))})` : ''), 'pr'); Badges.record('WORKOUT'); },
   remove(s) { this.sets(this.sets.peek().filter(x => x.id !== s.id)); }, restore(s) { this.sets([...this.sets.peek().filter(x => x.id !== s.id), s].sort((a, b) => a.date - b.date)); },
   today(e) { return this.history(e).filter(s => Day.isToday(s.date)); },
   last(e) { const o = this.history(e).filter(s => !Day.isToday(s.date)); return o.length ? o.filter(s => Day.same(s.date, o.at(-1).date)) : []; },
-  suggestion(e) { const l = this.last(e); if (!l.length) return 'Erstes Mal: wähle ein Gewicht, mit dem du 10 saubere Wiederholungen schaffst.'; const top = Math.max(...l.map(s => s.kg)), a = l.filter(s => s.kg === top); if (a.length >= 2 && a.every(s => s.reps >= 12)) return `Steigern: ${nf(top + 2.5, 1)} kg × 8–10 (letztes Mal ${nf(top, 1)} kg × 12+)`; return `Heute: ${nf(top, 1)} kg, versuche ${Math.min(12, Math.min(...a.map(s => s.reps)) + 1)}+ Wiederholungen pro Satz`; },
+  suggestion(e) { return LiftRules.suggestion(this.kind(e), this.last(e)); },
   recovery() { const m = {}; this.sets().forEach(s => exercise(s.exercise).muscles.split(',').forEach(x => { x = x.trim(); if ((m[x] || 0) < s.date) m[x] = s.date; })); return Object.entries(m).map(([k, t]) => [k, (Date.now() - t) / H]).filter(x => x[1] < 168).sort((a, b) => a[1] - b[1]); },
-  daily(e) { return [...by(this.history(e), s => Day.start(s.date))].sort((a, b) => a[0] - b[0]).map(([, l]) => Math.max(...l.map(rm1))); },
+  /** Bestwert je Tag: Wiederholungen oder Sekunden, wenn es ohne Gewicht zählt, sonst das geschätzte Maximum */
+  daily(e) { const k = this.kind(e), l = this.history(e), r = LiftRules.byReps(k, l); return [...by(r ? l.filter(s => !(s.kg > 0)) : l, s => Day.start(s.date))].sort((a, b) => a[0] - b[0]).map(([, l]) => Math.max(...l.map(s => r ? s.reps : rm1(s)))); },
 };
 // ------------------------------------------------------------ Trainingspläne
 const PLANS = (() => {
