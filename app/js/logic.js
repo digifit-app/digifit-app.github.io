@@ -87,9 +87,10 @@ const Workouts = {
   onBpm(v) { this.lastBpm = v; this.lastAt = Date.now(); const r = this.run.peek(); if (r && !r.paused && !(r.hr.length && this.lastAt - r.hr.at(-1).t < 5000)) this.run({ ...r, hr: [...r.hr, { t: this.lastAt, v }] }); },
   recent(n = 6) { return [...new Set([...this.list()].sort((a, b) => b.start - a.start).map(w => w.sport).concat(['RUN', 'BIKE', 'WALK', 'GYM', 'HIKE', 'SWIM_POOL']))].slice(0, n); },
   start(sp) { if (this.run.peek()) return; const now = Date.now(); this.run({ sport: sp, start: now, now, bpm: null, zone: 0, zoneSeconds: [0, 0, 0, 0, 0], kcal: 0, hr: [], paused: false, pausedMs: 0 }); this.info(''); this.snap = now; Wake.on(); this.tick = setInterval(() => this.step(), 1000); },
+  /** Im Hintergrund meldet sich die Seite nur alle paar Sekunden oder Minuten: Ein Puls gilt höchstens 5 s, der Rest zählt nach Sportart */
   step() {
-    const r = this.run.peek(); if (!r) return; const now = Date.now(), d = clamp((now - r.now) / 1000, 0, 5), bpm = now - this.lastAt < 15000 ? this.lastBpm : null, p = profile.peek(), z = bpm && !r.paused ? Prof.zone(bpm) : 0, zs = r.zoneSeconds.slice(); if (z) zs[z - 1] += Math.round(d);
-    if (r.paused) this.run({ ...r, now, bpm, zone: 0, pausedMs: r.pausedMs + now - r.now }); else this.run({ ...r, now, bpm, zone: z, zoneSeconds: zs, kcal: r.kcal + (bpm ? Prof.kcal(bpm) * d / 60 : sport(r.sport).met * p.weightKg * d / 3600) });
+    const r = this.run.peek(); if (!r) return; const now = Date.now(), all = Math.max(0, (now - r.now) / 1000), d = Math.min(all, 5), bpm = now - this.lastAt < 15000 ? this.lastBpm : null, p = profile.peek(), z = bpm && !r.paused ? Prof.zone(bpm) : 0, zs = r.zoneSeconds.slice(); if (z) zs[z - 1] += Math.round(d);
+    if (r.paused) this.run({ ...r, now, bpm, zone: 0, pausedMs: r.pausedMs + now - r.now }); else this.run({ ...r, now, bpm, zone: z, zoneSeconds: zs, kcal: r.kcal + (bpm ? Prof.kcal(bpm) * d / 60 : 0) + sport(r.sport).met * p.weightKg * (bpm ? all - d : all) / 3600 });
     if (now - this.snap >= 30000) this.keep();
   },
   keep() { this.snap = Date.now(); Store.save(this.run.peek(), 'workout-active.json'); },
