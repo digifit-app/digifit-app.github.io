@@ -385,3 +385,5 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 .dlg:focus-visible{outline:none}
 .intro .ohead{min-height:44px}.introbody .link{align-self:center}
 .chat{-webkit-mask:linear-gradient(#000 calc(100% - 18px),transparent);mask:linear-gradient(#000 calc(100% - 18px),transparent)}
+/* ---- Heute steht an */
+.todayrow .setlink b{font-weight:600}.todayrow+.todayrow{margin-top:-4px}.due{position:absolute;top:-6px;right:-7px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#E5342B;color:#fff;display:grid;place-items:center;font:700 13px/1 var(--body)}

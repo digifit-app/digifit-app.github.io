@@ -20,14 +20,14 @@ const Nav = {
   keep() { const v = $('#view .scroll'); if (v) this.states[this.i].y = v.scrollTop; },
   go(s) { this.keep(); [...Dialogs].reverse().forEach(c => c()); this.states = [...this.states.slice(0, this.i + 1), { y: 0, ...s }]; this.i++; history.pushState({ b: this.boot, n: this.i }, ''); this.cur(this.states[this.i]); },
   open(id, arg) { const c = this.cur.peek(), t = c.stack.at(-1); if (t && t.id === id && t.arg === arg) return; this.go({ tab: c.tab, stack: [...c.stack, { id, arg }] }); }, pro(d) { this.open('PRO', { locked: d }); },
-  select(tab) { const c = this.cur.peek(); if (c.tab === tab && !c.stack.length) return $('#view .scroll')?.scrollTo({ top: 0, behavior: 'smooth' }); this.go({ tab, stack: [] }); },
+  select(tab) { const c = this.cur.peek(); if (c.tab === tab && !c.stack.length) return tab ? $('#view .scroll')?.scrollTo({ top: 0, behavior: 'smooth' }) : $('#view .pager')?.scrollTo({ left: 0, behavior: 'smooth' }); this.go({ tab, stack: [] }); },
   back() { const c = this.cur.peek(), p = this.states[this.i - 1]; if (!c.stack.length) return; if (p && p.tab === c.tab && p.stack.length === c.stack.length - 1) return history.back(); this.states[this.i] = { tab: c.tab, stack: c.stack.slice(0, -1), y: 0 }; this.cur(this.states[this.i]); }, refresh() { this.keep(); this.tick(this.tick.peek() + 1); },
 };
 const TABS = [null, ['Training', 'directions_run', '#FF5E3A', 'TRAINING'], ['Essen', 'restaurant', '#34B84A', 'ERNAEHRUNG'], ['Coach', 'auto_awesome', '#5E7BFF', 'COACH'], ['Mehr', 'apps', '#7C7F8A', null]];
 const Router = {
   recents: pref('recents', ['t1', 'STATISTIK', 'GPS', 't3']),
   note(k) { if (k.startsWith('F_')) return; this.recents([...this.recents.peek().filter(x => x !== k), k].slice(-10)); }, forget(k) { this.recents(this.recents.peek().filter(x => x !== k)); },
-  open(d) { const t = TABS.findIndex(x => x?.[3] === d); if (t > 0) return this.select(t); if (d === 'WASSER') { Food.addWater(250); return toast('💧 250 ml eingetragen'); } if (!PAGES[d]) return; if (DEST[d].pro && !untrack(() => Pro.active())) return Nav.pro(d); this.note(d); Nav.open(d); },
+  open(d) { const t = TABS.findIndex(x => x?.[3] === d); if (t > 0) return this.select(t); if (d === 'WASSER') { Food.addWater(250); return undoable(untrack(() => `250 ml eingetragen. Heute ${liters(Food.ml(Date.now()))} von ${liters(Food.goals().waterMl)} l.`), () => Food.undoWater(Date.now())); } if (!PAGES[d]) return; if (DEST[d].pro && !untrack(() => Pro.active())) return Nav.pro(d); this.note(d); Nav.open(d); },
   select(t) { if (t) this.note('t' + t); Nav.select(t); }, home() { Nav.select(0); }, openRecent(k) { /^t\d$/.test(k) ? this.select(+k[1]) : this.open(k); }, info(k) { if (/^t\d$/.test(k)) return TABS[+k[1]]; const d = DEST[k] || DEST.ALLE; return [d.title, d.icon, d.color]; },
 };
 // ------------------------------------------------------------ Aussehen
