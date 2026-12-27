@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>E-Mail bestätigt – DigiFit</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="recht.css">
+<style>.go{display:inline-flex;align-items:center;margin-top:6px;text-decoration:none}</style>
+</head>
+<body>
+<main>
+<nav aria-label="Seiten"><a href="download.html">DigiFit</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a><a href="agb.html">AGB</a></nav>
+
+<section id="ok">
+  <h1>E-Mail bestätigt</h1>
+  <section class="done">
+    <p>Dein Konto ist bereit. Geh zurück in die DigiFit-App und melde dich mit deiner E-Mail und deinem Passwort an.</p>
+  </section>
+  <p>Du hast die App nicht auf diesem Gerät? DigiFit läuft auch hier im Browser.</p>
+  <a class="go" href="app/#open=KONTO">Im Browser anmelden</a>
+</section>
+
+<section id="bad" hidden>
+  <h1>Der Link gilt nicht mehr</h1>
+  <p class="err">Ein Link funktioniert nur einmal und nur für kurze Zeit.</p>
+  <p><b>Schon einmal angetippt?</b> Dann ist deine E-Mail bestätigt. Melde dich einfach in der DigiFit-App an.</p>
+  <p><b>Noch nicht?</b> Melde dich in der App an und tippe auf „E-Mail noch einmal schicken“. Öffne dann die neueste E-Mail.</p>
+  <a class="go" href="app/#open=KONTO">Im Browser anmelden</a>
+</section>
+</main>
+<script>
+(() => {
+  const bad = /(^|[#?&])error(_code)?=/.test(location.hash + location.search);
+  history.replaceState(null, '', location.pathname);   // Zugangsdaten aus der Adresszeile entfernen
+  if (!bad) return;
+  document.title = 'Link abgelaufen – DigiFit';
+  document.getElementById('ok').hidden = true; document.getElementById('bad').hidden = false;
+})();
+</script>
+</body>
+</html>
