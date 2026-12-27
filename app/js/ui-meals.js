@@ -31,7 +31,7 @@ function PlanBody() {
     () => { const w = M.week(); return w && h('div.daystrip', Array.from({ length: 7 }, (_, i) => { const d = M.day(w, i); return h('button', { type: 'button', class: (i === day() ? 'on ' : '') + (Day.isToday(d) ? 'now' : ''), 'aria-label': dLong(d), 'aria-pressed': String(i === day()), onclick: () => day(i) }, h('small', WD[Day.wd(d)]), String(new Date(d).getDate())); })); },
     () => {
       const w = M.week(), i = day(); if (!w) return null; const l = w.meals.filter(m => m.day === i);
-      return [h('div.dayhead', h('b', dLong(M.day(w, i))), h('span.dim', `etwa ${nf(sum(l, m => m.kcal))} kcal`)), l.map(m => card(w, m)), M.prefs().meals.filter(k => !l.some(m => mealKind(m.meal) === k)).map(k => Btn(M.busy() === `${i}.${k.toLowerCase()}` ? 'Sucht …' : MEALS[k] + ': Vorschlag holen', () => needAi(() => M.swap(i, k)), { disabled: !!M.busy() }))];
+      return [h('div.dayhead', h('b', dLong(M.day(w, i))), h('span.dim', `etwa ${nf(sum(l, m => m.kcal))} kcal`)), Day.isToday(M.day(w, i)) ? untrack(AfterTrainingCard) : null, l.map(m => card(w, m)), M.prefs().meals.filter(k => !l.some(m => mealKind(m.meal) === k)).map(k => Btn(M.busy() === `${i}.${k.toLowerCase()}` ? 'Sucht …' : MEALS[k] + ': Vorschlag holen', () => needAi(() => M.swap(i, k)), { disabled: !!M.busy() }))];
     }, listButton(true), Btn('Vorlieben und neue Woche', () => Nav.open('MEALPREFS')), () => M.week()?.note ? P(M.week().note) : null, h('small.fine', 'Von der KI erstellt, Nährwerte geschätzt und je Person. Bei Allergien bitte immer selbst auf die Packung schauen.')];
 }
 // ------------------------------------------------------------ Vorlieben
