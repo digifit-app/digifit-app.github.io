@@ -65,7 +65,7 @@ function BlockPanel(b) {
   return Panel(Row(h('b.t17.grow', TrainPlans.methodName(b)), info ? h('span.dim', info) : null), P(TrainPlans.methodAbout(b)), h('div', b.items.map(i => { const e = exercise(i.ex); return h('button.exrow', { onclick: () => Nav.open('TRAINEX', e.id), type: 'button' }, ExPic(e.id, true), h('div.grow', h('b', e.name), h('small', exUse(e))), h('span.amt', amount(i))); })));
 }
 /** Anleitung zu einer Übung, auch ohne Kraft-Logbuch */
-const TrainExercisePage = id => { const e = exercise(id); return Panel(L2(exUse(e)), P(e.purpose, 'green'), HowTo(e)); };
+const TrainExercisePage = id => { const e = exercise(id); return Panel(e.muscles === '–' ? null : L2(e.muscles), P(e.purpose, 'green'), HowTo(e)); };
 
 // ------------------------------------------------------------ Vorlieben
 /** Knopf zum An- und Abwählen, der stehen bleibt und nur seinen Zustand ändert */
