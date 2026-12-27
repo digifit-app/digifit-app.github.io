@@ -79,6 +79,7 @@ const SETTINGS = [
       setting('Schlafenszeit', 'bett müde schlaf erinnerung', () => () => { const pro = Pro.active(); return GateSwitch('30 Minuten vor der Schlafenszeit' + (pro ? '' : ' (Pro)'), setBed, yes => pro ? yes() : Nav.pro('TAGESFORM')); }),
     ]],
     ['Erinnerungen', [
+      setting('Fluselo stupst dich an', 'anstupser schritte trinken bewegen motivation maskottchen uhrzeit', () => NudgeSwitch()),
       setting('Blutdruck messen', 'messgerät erinnerung uhrzeit', () => [Switch('Blutdruck messen', BpReminder.s.peek().on, v => BpReminder.set(v, BpReminder.s.peek().minutes)), showIf(() => BpReminder.s().on, () => SetLink('Uhrzeiten', () => BpReminder.s().minutes.map(clockOf).join(', '), () => Router.open('BLUTDRUCK')))]),
       setPage('Medikamente', 'tabletten pillen einnahme erinnerung', 'MEDIS', () => count(Well.meds().filter(m => m.on).length, 'Keine Erinnerung', '1 Medikament mit Erinnerung', 'Medikamente mit Erinnerung')),
       setting('Vorrat läuft ab', 'mhd haltbarkeit lebensmittel erinnerung', () => [Switch('Bevor im Vorrat etwas abläuft', Pantry.remind.peek().on, v => Pantry.remind({ ...Pantry.remind.peek(), on: v })), showIf(() => Pantry.remind().on, () => [() => TimeBtn(Pantry.remind().minute, m => Pantry.remind({ ...Pantry.remind.peek(), minute: m })), setHint('Nur wenn heute oder morgen etwas weg muss')])]),

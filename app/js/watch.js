@@ -84,7 +84,7 @@ class FitCloud {
   sync() { if (!this.logged || this.type !== -1) return; const f = x => FC.feat(x, this.info), q = [1, 2]; if (f(0) || !this.info) q.push(3); if (f(22)) q.push(131); if (f(1) || !this.info) q.push(4); if (f(22) && f(1)) q.push(132); if (f(13)) q.push(18); if (f(22) && f(13)) q.push(146); this.queue = q; this.total = q.length; Watch.up({ syncInfo: 'Hole Verlauf …' }); this.next(); }
   next() { clearTimeout(this.to); Watch.up({ sync: (this.total - this.queue.length) / this.total }); const t = this.queue.shift(); if (t == null) { this.type = -1; return Watch.historyDone(); } this.type = t; this.started = false; this.buf = []; this.send(5, 1, [t]); this.to = this.after(15000, () => this.miss()); }
   miss() { Watch.log(`Sync Typ ${this.type} ohne Antwort`); this.next(); }
-  fin(d) { if (this.type === -1) return; clearTimeout(this.to); const n = d.length === 4 ? FC.u32(d, 0) : -1, ok = n === this.buf.length; this.send(5, 32, [ok ? 0 : 1]); if (ok) { const [hd, c] = FC.history(this.type, this.buf, this.info, Watch.history.peek()); Watch.history.set(hd); Watch.log(`Verlauf Typ ${this.type}: ${c} Einträge`); } else Watch.log(`Sync Typ ${this.type}: Länge passt nicht (${n} / ${this.buf.length})`); this.next(); }
+  fin(d) { if (this.type === -1) return; clearTimeout(this.to); const n = d.length === 4 ? FC.u32(d, 0) : -1, ok = n === this.buf.length; this.send(5, 32, [ok ? 0 : 1]); if (ok) { const [hd, c] = FC.history(this.type, this.buf, this.info, Watch.history.peek()); Watch.history.set(hd); if (this.type === 1) Watch.stepsAt = Date.now(); Watch.log(`Verlauf Typ ${this.type}: ${c} Einträge`); } else Watch.log(`Sync Typ ${this.type}: Länge passt nicht (${n} / ${this.buf.length})`); this.next(); }
 }
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(' ');
 /** Pulswert nach Bluetooth-Standard; ohne Hautkontakt kein Wert */
@@ -94,7 +94,7 @@ const LINK = { IDLE: 'Getrennt', CONNECTING: 'Verbinde …', BIND: 'Nur live', C
 const LIVE0 = { bpm: null, spo2: null, sys: null, dia: null, resp: null, stress: null, steps: null, meters: null, kcal: null, battery: null, charging: false, resting: null, trace: [] };
 const Watch = {
   ui: sig({ status: 'IDLE', message: '', name: Store.load('p.watchName', null), title: null, caps: [], alarms: [], alarmNote: null, sync: 0, syncInfo: 'Holt Schritte, Schlaf, Puls, SpO₂ und Stress der letzten Tage von der Uhr.', finding: false, ringing: false, liveOn: true, wrist: true, dnd: false, move: { on: false, interval: 60 }, drink: { on: false, interval: 60 }, hr: { on: false, interval: 30 }, demo: false }),
-  live: sig(LIVE0), logs: sig([]), driver: null, dev: null, bpmAt: 0, lastHr: 0, lastLog: 0, high: 0, low: 0,
+  live: sig(LIVE0), logs: sig([]), driver: null, dev: null, stepsAt: 0, bpmAt: 0, lastHr: 0, lastLog: 0, high: 0, low: 0,
   history: (() => { const f = fileSig('history.json', { hr: [], spo2: [], stress: [], steps: [], sleep: [] }); f.set = v => { f(v); }; return f; })(),
   liveLog: fileSig('live.json', { bp: [], resp: [], restingHR: [], hr: [] }),
   supported: () => !!navigator.bluetooth,
@@ -114,9 +114,9 @@ const Watch = {
   slow(k, x) { const now = Date.now(); this._sl ??= {}; if (now - (this._sl[k] || 0) < 300000) return; this._sl[k] = now; const l = this.liveLog.peek(); this.liveLog({ ...l, [k]: merged(l[k], [{ t: now, ...x }]) }); },
   bp(sys, dia) { this.set({ sys, dia }); this.slow('bp', { sys, dia }); }, resp(v) { this.set({ resp: v }); this.slow('resp', { v }); },
   resting(t, v) { this.set({ resting: v }); const l = this.liveLog.peek(), n = Notes.s.peek(); this.liveLog({ ...l, restingHR: merged(l.restingHR, [{ t, v }]) }); if (n.restAlert && (v > n.restHigh || v < n.restLow)) Notes.once(`Ruhepuls auffällig: ${v} BPM`, `Dein Ruhepuls liegt ${v > n.restHigh ? 'über ' + n.restHigh : 'unter ' + n.restLow} BPM. Beobachte das und sprich bei Beschwerden mit einer Ärztin oder einem Arzt.`, 'rest'); },
-  steps(s, m, k) { const l = this.live.peek(); this.set({ steps: s ?? l.steps, meters: m ?? l.meters, kcal: k ?? l.kcal }); if (this.ui.peek().demo) return; const g = Food.goals.peek().steps; if (s != null && s >= g) { Badges.record('STEPS'); if (Notes.s.peek().stepGoal) Notes.once('Schrittziel geschafft! 🎉', nf(s) + ' Schritte heute. Stark!', 'steps'); } XP.daily(s, g); if (m != null) Adv.syncSteps(m); if (s != null) Store.save({ d: Day.today(), s, m, k }, 'p.today'); },
+  steps(s, m, k) { const l = this.live.peek(); this.set({ steps: s ?? l.steps, meters: m ?? l.meters, kcal: k ?? l.kcal }); if (this.ui.peek().demo) return; const g = Food.goals.peek().steps; if (s != null && s >= g) { Badges.record('STEPS'); if (Notes.s.peek().stepGoal) Notes.once('Schrittziel geschafft! 🎉', nf(s) + ' Schritte heute. Stark!', 'steps'); } XP.daily(s, g); if (m != null) Adv.syncSteps(m); if (s != null) { this.stepsAt = Date.now(); Store.save({ d: Day.today(), s, m, k, t: this.stepsAt }, 'p.today'); } },
   /** Beim Start und um Mitternacht: Der letzte Stand der Uhr gilt nur für den Tag, von dem er stammt */
-  newDay() { if (this.ui.peek().demo) return; const l = Store.load('p.today'), t = l?.d === Day.today() ? l : {}; this.set({ steps: t.s ?? null, meters: t.m ?? null, kcal: t.k ?? null }); },
+  newDay() { if (this.ui.peek().demo) return; const l = Store.load('p.today'), t = l?.d === Day.today() ? l : {}; this.stepsAt = t.t || 0; this.set({ steps: t.s ?? null, meters: t.m ?? null, kcal: t.k ?? null }); },
   battery(v, charging) { this.set({ battery: v, charging }); if (Notes.s.peek().lowBattery && !charging && v >= 1 && v <= 20) Notes.post('Uhr-Akku schwach', `Deine Uhr hat noch ${v} %. Zeit zum Laden.`, 'batt', 6 * H); },
   // ---- Wecker: jede Änderung geht von selbst an die Uhr, in der Demo nur auf den Bildschirm
   sync: new AlarmSync({
@@ -144,7 +144,7 @@ const Watch = {
   },
   lost(d) { if (this.driver) { this.driver.stop(); this.driver = null; } this.sync.offline(); clearTimeout(this.stale); this.set({ bpm: null }); this.log('Getrennt'); if (!this.want || this.dev !== d) return; this.up({ status: 'CONNECTING', caps: [], message: 'Verbindung verloren, verbinde neu …' }); if (Notes.s.peek().disconnect) Notes.post('Uhr getrennt', 'Die Uhr ist nicht mehr verbunden.', 'disc', 1800000); let n = 0; const go = () => { if (!this.want || this.dev !== d) return; this.open(d).catch(() => { if (++n < 6) setTimeout(go, 2000 * 2 ** n); else this.up({ status: 'IDLE', message: 'Verbindung verloren. Tippe auf „Verbinden“.' }); }); }; setTimeout(go, 1500); },
   drop() { this.want = false; this.driver?.stop(); this.driver = null; this.sync.offline(); try { this.dev?.gatt.disconnect(); } catch { } this.dev = null; clearTimeout(this.stale); },
-  disconnect() { this.drop(); Store.del('p.watchName'); this.live(LIVE0); this.up({ status: 'IDLE', caps: [], title: null, message: '', name: null }); },
+  disconnect() { this.drop(); Store.del('p.watchName'); this.live(LIVE0); this.stepsAt = 0; this.up({ status: 'IDLE', caps: [], title: null, message: '', name: null }); },
   toggleLive() { const on = !this.ui.peek().liveOn; this.up({ liveOn: on }); this.driver?.setLive?.(on); },
   find() { const on = !this.ui.peek().finding; this.up({ finding: on }); this.driver?.find?.(on); clearTimeout(this.ft); if (on) this.ft = setTimeout(() => this.ui.peek().finding && this.find(), 20000); },
   remind(k, on, iv) { this.up({ [k]: { on, interval: iv } }); this.driver?.remind?.(k, on, iv); },

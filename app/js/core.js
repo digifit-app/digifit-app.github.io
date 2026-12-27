@@ -171,16 +171,16 @@ function toast(s, ms = 2600, back = null) {
 /** Kleine Einträge verschwinden sofort und lassen sich zurückholen. Vor größeren Sachen fragt `ask`. */
 const undoable = (s, back) => toast(s, 0, back);
 const Notes = {
-  s: pref('notes', { highHR: true, highHRLimit: 130, lowBattery: true, sleepReport: true, stepGoal: true, disconnect: false, restAlert: true, restHigh: 100, restLow: 40, system: false }),
+  s: pref('notes', { highHR: true, highHRLimit: 130, lowBattery: true, sleepReport: true, stepGoal: true, disconnect: false, restAlert: true, restHigh: 100, restLow: 40, system: false, nudge: true, nudgeMinute: 1110 }),
   last: {},
-  /** Meldung in der App, auf Wunsch zusätzlich vom Browser */
-  post(title, body, id, gap = 0) {
+  /** Meldung in der App, auf Wunsch zusätzlich vom Browser. open: Seite, die ein Tipp öffnet, pic: Bild dazu als Zeichenfläche */
+  post(title, body, id, gap = 0, { open, pic } = {}) {
     const now = Date.now(); if (gap && this.last[id] && now - this.last[id] < gap) return; this.last[id] = now;
-    const el = h('button.note', { onclick: () => el.remove() }, h('b', title), h('span', body));
+    const go = () => { if (open) Router.open(open); }, el = h('button.note', { class: pic ? 'pic' : '', onclick: () => { el.remove(); go(); } }, pic, h('b', title), h('span', body));
     $('#notes')?.append(el); setTimeout(() => el.classList.add('on'), 20); setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 400); }, 7000);
     if (this.s.peek().system && 'Notification' in window && Notification.permission === 'granted') {
-      const o = { body, tag: id, icon: 'icons/icon-192.png' };
-      navigator.serviceWorker?.getRegistration().then(r => r ? r.showNotification(title, o) : new Notification(title, o)).catch(() => { });
+      const o = { body, tag: id, icon: pic ? pic.toDataURL() : 'icons/icon-192.png', data: { open } };
+      navigator.serviceWorker?.getRegistration().then(r => { if (r) return r.showNotification(title, o); const n = new Notification(title, o); n.onclick = () => { focus(); n.close(); go(); }; }).catch(() => { });
     }
   },
   once(title, body, id) { const k = 'day.' + id, d = Store.load('p.days', {}); if (d[k] === Day.key(Date.now())) return; d[k] = Day.key(Date.now()); Store.save(d, 'p.days'); this.post(title, body, id); },
