@@ -117,6 +117,7 @@ const SETTINGS = [
     ['Planen', [
       setPage('Trainingsplan wählen', 'ziel tage ki wochenplan', 'PLAN', () => Plans.active()?.name || 'Noch keiner gewählt'),
       setLink('Vorlieben für den KI-Trainingsplan', 'ziel bodybuilding muskeln abnehmen laufen tage geräte studio schonen methoden', () => { const p = TrainPlans.prefs(); return `${TrainPlans.goal(p.goal)[1]}, ${p.days.length === 1 ? '1 Tag' : p.days.length + ' Tage'}, ${p.minutes} min`; }, () => Nav.open('TRAINPREFS')),
+      setSwitch('Nach schlechter Nacht leichter trainieren', 'schlaf tagesform müde erholung leichte fassung', setField(Tuning.s, 'training'), { hint: 'Stellt die Einheit nach wenig Schlaf oder bei niedriger Tagesform leichter ein. Umschalten geht immer.' }),
       setLink('Alter und Gewicht für Pulszonen', 'körperdaten maximalpuls', () => `${profile().age} Jahre, ${profile().weightKg} kg`, () => openSet('ICH')),
       setPage('Training nachtragen', 'vergessen eintragen manuell', 'NACHTRAGEN'),
     ]],
@@ -126,6 +127,7 @@ const SETTINGS = [
       setLink('Vorlieben und Unverträglichkeiten', 'allergie vegan vegetarisch laktose gluten mag ich nicht ernährungsweise', '', () => Nav.open('MEALPREFS')),
       setSwitch('Günstig einkaufen', 'sparen preis', setField(MealPlans.prefs, 'cheap')),
       setSwitch('Vorkochen für zwei Tage', 'meal prep reste', setField(MealPlans.prefs, 'repeat')),
+      setSwitch('Nach hartem Training mehr essen', 'sport kalorien eiweiß kohlenhydrate snack verbrauch', setField(Tuning.s, 'food'), { hint: 'Erhöht das Kalorienziel für diesen Tag und schlägt dir etwas Passendes vor.' }),
     ]],
     ['Einkaufen', [
       setPage('Postleitzahl und Märkte', 'plz supermarkt angebote prospekt rewe edeka lidl aldi', 'ANGEBOTE', () => { const p = Offers.prefs(); return p.plz ? `${p.plz}, ${count(p.markets.length, 'kein Markt', '1 Markt', 'Märkte')}` : ''; }),
