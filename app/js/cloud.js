@@ -35,7 +35,7 @@ const Cloud = {
   },
   async send(path, method, body, o = {}) {
     const hd = { apikey: API_KEY, Accept: 'application/json', ...(o.auth !== false && this.me ? { Authorization: 'Bearer ' + this.session.peek().access } : {}), ...o.headers }, pay = method === 'GET' || method === 'DELETE' ? body && JSON.stringify(body) : JSON.stringify(body ?? {}); if (pay) hd['Content-Type'] = 'application/json';
-    let r; try { r = await fetch(API + path, { method, headers: hd, body: pay || undefined, signal: AbortSignal.timeout?.(60000), keepalive: !!o.keep }); } catch { throw new CloudError('Keine Verbindung zum Server. Ist Internet an?'); }
+    let r; try { r = await fetch(API + path, { method, headers: hd, body: pay || undefined, signal: AbortSignal.timeout?.(o.wait || 60000), keepalive: !!o.keep }); } catch { throw new CloudError('Keine Verbindung zum Server. Ist Internet an?'); }
     if (o.blob) return r; const text = await r.text(); let j = null; try { j = text ? JSON.parse(text) : null; } catch { }
     if (!r.ok) { const m = german(j?.error_description || j?.msg || j?.message || (typeof j?.error === 'string' ? j.error : '') || 'Serverfehler ' + r.status); if (r.status === 429 && path.startsWith('/functions/v1/coach')) Pro.limit(m); throw new CloudError(m, /not found/i.test(m) && path.startsWith('/storage') ? 404 : r.status); } return j;
   },
@@ -100,7 +100,6 @@ const Cloud = {
   async coach(messages, context) { const o = await this.ai({ messages, context }, 'Für den Coach'); const t = o.reply || o.text; if (!t) throw new CloudError('Keine Antwort'); return t; },
   async equipment(file) { const o = await this.ai({ mode: 'equipment', image: await jpegBase64(file, 768, .7), ids: EQUIPMENT.map(e => e.id), names: EQUIPMENT.map(e => e.name) }, 'Für die Erkennung'); return o.id || null; },
   async meal(file) { const o = await this.ai({ mode: 'meal', image: await jpegBase64(file, 1024, .7) }, 'Für die Foto-Schätzung'); return (o.items || []).map(i => ({ name: String(i.name || 'Essen'), grams: +i.grams || 100, kcal: +i.kcal100 || 0, protein: +i.protein100 || 0, carbs: +i.carbs100 || 0, fat: +i.fat100 || 0 })); },
-  async weekPlan() { const o = await this.ai({ mode: 'weekplan', context: coachContext() }, 'Für den KI-Wochenplan'); if (!o.days?.length) throw new CloudError('Der Coach hat keinen Plan geliefert.'); Plans.saveAi({ created: Date.now(), note: o.note || '', days: o.days }); },
   // ---- Fluselo (Kennung auf dem Server: wusel)
   async loadFluselo() { if (!this.me) return this.fluselo(null); try { const a = (await this.request('/rest/v1/app_links?app=eq.wusel&revoked_at=is.null&select=created_at,last_used_at&order=created_at.desc&limit=1'))?.[0] || null; this.fluselo(a); this.linked(!!a); } catch { } },
   async connectFluselo() { let t = null; await this.run(async () => { t = await this.rpc('create_app_link', { p_app: 'wusel' }); if (typeof t !== 'string' || !t.startsWith('dfl_')) { t = null; throw new CloudError('Unerwartete Antwort vom Server'); } await this.loadFluselo(); this.status('Code erstellt. Öffne Fluselo oder füge den Code dort ein.'); }); return t; },

@@ -157,17 +157,19 @@ const PLANS = (() => {
 const Plans = {
   s: fileSig('plans.json', { activeId: null, done: [] }), aiFile: fileSig('plan-ai.json', null),
   ai() { const p = this.aiFile(); if (!p?.days) return null; const st = Math.trunc(p.created / 1000); return { id: 'ai', name: 'KI-Wochenplan', goal: p.note, weeks: 1, sessions: [...p.days].sort((a, b) => a.day - b.day).map((d, i) => ({ id: `ai${st}.${i}`, week: 1, title: `${WD[Day.wd(Day.add(p.created, i))]} · ${d.title}`, detail: d.detail, kind: { run: 'run', gym: 'gym', home: 'mini', mobility: 'mini' }[d.kind] || 'free', mini: d.kind === 'home' ? 'hiit7' : 'calm', ex: [] })) }; },
-  all() { const a = this.ai(); return a ? [a, ...PLANS] : PLANS; },
+  /** 'kt' ist der KI-Trainingsplan (train.js), 'ai' der frühere KI-Wochenplan: neue gibt es nicht mehr, laufende gehen weiter */
+  all() { return [TrainPlans.training(), this.ai(), ...PLANS].filter(Boolean); },
   active() { return this.all().find(p => p.id === this.s().activeId) || null; },
   isDone(x) { return this.s().done.includes(x.id); },
-  next() { return this.active()?.sessions.find(x => !this.isDone(x)) || null; },
+  next() { const p = this.active(); return p?.id === 'kt' ? TrainPlans.next(p.sessions, this.s().done) : p?.sessions.find(x => !this.isDone(x)) || null; },
   /** Feste Pläne brauchen Pro, der KI-Plan nicht */
-  visibleNext() { return Pro.active() || this.s().activeId === 'ai' ? this.next() : null; },
+  free() { return ['kt', 'ai'].includes(this.s().activeId); },
+  visibleNext() { return Pro.active() || this.free() ? this.next() : null; },
   progress(p) { return p.sessions.filter(x => this.isDone(x)).length / Math.max(1, p.sessions.length); },
   start(p) { this.s({ activeId: p.id, done: this.s.peek().done.filter(d => !d.startsWith(p.id + '.')) }); }, end() { const old = this.s.peek(); this.s({ ...old, activeId: null }); undoable('Plan beendet.', () => this.s({ ...this.s.peek(), activeId: old.activeId })); },
+  resume(id) { this.s({ ...this.s.peek(), activeId: id }); }, reopen(id) { const s = this.s.peek(); this.s({ ...s, done: s.done.filter(d => d !== id) }); },
   complete(x) { const s = this.s.peek(); if (s.done.includes(x.id)) return; this.s({ ...s, done: [...s.done, x.id] }); const p = untrack(() => this.active()); if (p && untrack(() => this.progress(p)) >= 1) Notes.post('🏁 Plan geschafft: ' + p.name, `Alle ${p.sessions.length} Einheiten erledigt. Respekt!`, 'plan'); },
   miniDone(id) { const n = untrack(() => this.next()); if (n?.kind === 'mini' && n.mini === id) this.complete(n); },
-  saveAi(p) { this.aiFile(p); const a = untrack(() => this.ai()); if (a) this.start(a); },
 };
 // ------------------------------------------------------------ GPS-Training
 function geoDist(a, b) { const R = 6371008.8, r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(x))); }
@@ -177,6 +179,8 @@ const Geo = {
   async init() { try { const p = await navigator.permissions.query({ name: 'geolocation' }); this.allowed(p.state === 'granted'); p.onchange = () => this.allowed(p.state === 'granted'); } catch { } },
   get() { if (DEMO) return Promise.resolve({ lat: 52.51, lon: 13.38 }); return new Promise((r, j) => { if (!navigator.geolocation) return j(Error('Dieser Browser kennt keinen Standort.')); if (this.last && Date.now() - this.last.t < 600e3) return r(this.last); navigator.geolocation.getCurrentPosition(p => { this.last = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }; this.allowed(true); r(this.last); }, e => j(Error(GEO_ERR[e.code] || 'Standort nicht verfügbar.')), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600e3 }); }); },
 };
+/** Zeit zum Vorlesen: „45 Sekunden“, „eine Minute“, „2 Minuten 30“ */
+const spokenTime = s => { const m = Math.trunc(s / 60), r = s % 60; return !m ? r + ' Sekunden' : (m === 1 ? 'eine Minute' : m + ' Minuten') + (r ? ' ' + r : ''); };
 const RUN0 = { sport: 'RUN', running: false, paused: false, start: 0, route: [], meters: 0, elapsed: 0, splits: [], hr: [], iv: '', result: '', gps: '', plan: null, follow: null, guide: [], wasFollow: false };
 const Run = {
   s: sig(RUN0), voice: pref('voiceCoach', true), watch: null, timer: null, lastTick: 0, splitAt: 0, ivNow: -2, hrAt: 0, snapAt: 0, gap: false, liveAt: 0,
@@ -186,10 +190,10 @@ const Run = {
   pace: s => s.meters > 50 ? s.elapsed / (s.meters / 1000) : null, kmh: s => s.elapsed > 0 ? s.meters / s.elapsed * 3.6 : 0,
   kcal: s => sport(s.sport).met * profile.peek().weightKg * s.elapsed / 3600,
   setSport(id) { if (!this.s.peek().running) this.set({ sport: id }); },
-  prepare(plan) { const s = this.s.peek(); if (s.running) return; this.s(plan ? { ...RUN0, plan } : { ...RUN0, sport: s.sport, follow: s.follow, guide: s.guide }); },
+  prepare(plan) { const s = this.s.peek(); if (s.running) return; this.s(plan ? { ...RUN0, plan, sport: plan.sport || 'RUN' } : { ...RUN0, sport: s.sport, follow: s.follow, guide: s.guide }); },
   follow(r, pts) { if (!this.s.peek().running) this.s({ ...RUN0, sport: Sports.from(r.kind) || 'RUN', follow: r, guide: pts }); }, unfollow() { if (!this.s.peek().running) this.set({ follow: null, guide: [] }); },
   begin() {
-    const p = this.s.peek(); if (p.running) return; if (!navigator.geolocation && !DEMO) return this.set({ result: 'Dieser Browser kennt keinen Standort.' });
+    const p = this.s.peek(); if (p.running) return; if (TrainRun.s.peek()?.started) return toast('Es läuft schon ein Training. Beende es zuerst.'); if (!navigator.geolocation && !DEMO) return this.set({ result: 'Dieser Browser kennt keinen Standort.' });
     const now = Date.now(); this.s({ ...RUN0, sport: p.sport, plan: p.plan, follow: p.follow, guide: p.guide, running: true, start: now, gps: 'Suche GPS-Signal…' });
     Object.assign(this, { lastTick: now, splitAt: 0, ivNow: -2, hrAt: 0, snapAt: now, gap: false, zoneNow: 0, zoneSince: now, zoneSaid: 0, statusMin: 0 }); Workouts.busy(true); Wake.on();
     if (DEMO) this.demo(); else this.watch = navigator.geolocation.watchPosition(l => this.onLoc(l), e => { if (e.code === 1) { this.discard(GEO_ERR[1]); } else this.set({ gps: GEO_ERR[e.code] || 'Suche GPS-Signal…' }); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
@@ -209,7 +213,7 @@ const Run = {
     this.lastTick = now;
   },
   coach(b, now) { const z = Math.max(1, Prof.zone(b)); if (z !== this.zoneNow) { this.zoneNow = z; this.zoneSince = now; return; } if (now - this.zoneSince < 20000 || now - this.zoneSaid < 60000 || this.zoneSaid >= this.zoneSince) return; this.zoneSaid = now; say(['Zone 1, ganz locker. Du kannst etwas zulegen.', 'Zone 2, Grundlagenausdauer. Perfektes Tempo für lange Einheiten.', 'Zone 3, Ausdauer. Gut so, gleichmäßig atmen.', 'Zone 4, Schwelle. Das ist hart, halte es nicht zu lange.', 'Zone 5, Maximum. Bitte etwas langsamer werden.'][z - 1]); },
-  intervals(n) { const iv = n.plan?.iv; if (!iv?.length) return; let t = 0, i = -1; for (let k = 0; k < iv.length; k++) { if (Math.trunc(n.elapsed) < t + iv[k][1]) { i = k; break; } t += iv[k][1]; } if (i !== this.ivNow) { this.ivNow = i; say(i >= 0 ? `${iv[i][0]}, ${iv[i][1] >= 60 ? Math.trunc(iv[i][1] / 60) + ' Minuten' : iv[i][1] + ' Sekunden'}` : 'Intervalle geschafft. Locker auslaufen.'); } n.iv = i >= 0 ? `${iv[i][0]} · noch ${mmss(t + iv[i][1] - Math.trunc(n.elapsed))} · ${i + 1}/${iv.length}` : 'Intervalle fertig'; },
+  intervals(n) { const iv = n.plan?.iv; if (!iv?.length) return; let t = 0, i = -1; for (let k = 0; k < iv.length; k++) { if (Math.trunc(n.elapsed) < t + iv[k][1]) { i = k; break; } t += iv[k][1]; } if (i !== this.ivNow) { this.ivNow = i; say(i >= 0 ? `${iv[i][0]}, ${spokenTime(iv[i][1])}` : 'Intervalle geschafft. Locker auslaufen.'); } n.iv = i >= 0 ? `${iv[i][0]} · noch ${mmss(t + iv[i][1] - Math.trunc(n.elapsed))} · ${i + 1}/${iv.length}` : 'Intervalle fertig'; },
   onLoc(l) {
     const s = this.s.peek(), c = l.coords; if (!s.running || s.paused) return; if (!(c.accuracy <= 30)) return this.set({ gps: `GPS ungenau (${Math.round(c.accuracy)} m), warte…` });
     const p = { lat: c.latitude, lon: c.longitude, t: Math.round(l.timestamp), alt: c.altitude ?? null }, prev = s.route.at(-1), gap = this.gap; let m = s.meters;
