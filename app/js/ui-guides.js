@@ -5,6 +5,8 @@ const Guides = {
   open: sig(null), jump: null,
   show(g) { this.open(g.id); this.jump = g.id; Router.open(g.ziel); },
 };
+/** Eigenes Zeichen und eigene Farbe je Anleitung, damit man sie in der Liste auf einen Blick findet */
+const guideLook = g => ({ uhr: ['watch', DEST.UHR.color], koppeln: ['bedtime', Hue.sleep], mitteilungen: ['notifications', Hue.day], gurt: ['favorite', Hue.pulse], waage: ['monitor_weight', Hue.weight], andere: ['file_download', DEST.STATISTIK.color], strecken: ['directions_run', Hue.distance], essen: ['restaurant', Hue.food], zuckerdatei: ['labor', Hue.breath] })[g.id] || [DEST[g.ziel].icon, DEST[g.ziel].color];
 /** Zeile, die einen Bereich darunter auf- und zuklappt */
 function Fold(box, cls, label, on, toggle, ...pre) {
   const b = h('button.' + cls, { type: 'button', onclick: toggle }, ...pre, h('b.grow', label), icon('chevron_right', 22));
@@ -15,7 +17,7 @@ function GuideCard(...ids) {
   return h('section.panel.guides', L2('So geht’s, Schritt für Schritt'), ids.map(id => GUIDES.find(g => g.id === id)).filter(Boolean).map(g => {
     const on = () => Guides.open() === g.id;
     const el = h('div.guide');
-    _add(el, [Fold(el, 'ghead', g.titel, on, () => Guides.open(Guides.open.peek() === g.id ? null : g.id), h('i.gic', { style: 'background:' + DEST[g.ziel].color }, icon('help', 20))), () => on() ? untrack(() => GuideSteps(g)) : null]);
+    _add(el, [Fold(el, 'ghead', g.titel, on, () => Guides.open(Guides.open.peek() === g.id ? null : g.id), IconChip(...guideLook(g), 32)), () => on() ? untrack(() => GuideSteps(g)) : null]);
     if (Guides.jump === g.id) setTimeout(() => { Guides.jump = null; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 350);
     return el;
   }));
@@ -29,6 +31,6 @@ function GuideSteps(g) {
 }
 function GuidesPage() {
   return [h('p.gintro', 'Was möchtest du verbinden? Tippe es an. Du kommst auf die richtige Seite, und die Schritte sind dort schon offen.'),
-    GUIDES.map(g => h('button.panel.glist', { type: 'button', onclick: () => Guides.show(g) }, h('i.gic', { style: 'background:' + DEST[g.ziel].color }, icon(DEST[g.ziel].icon, 20)), h('b.grow', g.titel), icon('chevron_right', 22))),
+    GUIDES.map(g => AskCard(...guideLook(g), g.titel, () => Guides.show(g))),
     P('Health Connect, Apple Health und Handy-Mitteilungen auf der Uhr gehen nur in der DigiFit-App für Android oder iPhone. Die Anleitungen dafür stehen dort.')];
 }

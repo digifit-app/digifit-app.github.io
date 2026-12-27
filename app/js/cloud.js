@@ -106,7 +106,7 @@ const Cloud = {
   // ---- Fluselo (Kennung auf dem Server: wusel)
   async loadFluselo() { if (!this.me) return this.fluselo(null); try { const a = (await this.request('/rest/v1/app_links?app=eq.wusel&revoked_at=is.null&select=created_at,last_used_at&order=created_at.desc&limit=1'))?.[0] || null; this.fluselo(a); this.linked(!!a); } catch { } },
   async connectFluselo() { let t = null; await this.run(async () => { t = await this.rpc('create_app_link', { p_app: 'wusel' }); if (typeof t !== 'string' || !t.startsWith('dfl_')) { t = null; throw new CloudError('Unerwartete Antwort vom Server'); } await this.loadFluselo(); this.status('Code erstellt. Öffne Fluselo oder füge den Code dort ein.'); }); return t; },
-  disconnectFluselo() { return this.run(async () => { await this.rpc('revoke_app_link', { p_app: 'wusel' }); this.fluselo(null); this.linked(false); this.status('Fluselo ist getrennt. Fluselo bekommt keine Werte mehr.'); }); },
+  disconnectFluselo() { return this.run(async () => { await this.rpc('revoke_app_link', { p_app: 'wusel' }); this.fluselo(null); this.linked(false); await MealShare.stop().catch(() => { }); this.status('Fluselo ist getrennt. Fluselo bekommt keine Werte mehr.'); }); },
 };
 /** Einwilligungen (DSGVO Art. 9): freiwillig, nie vorausgewählt, jederzeit widerrufbar, je Konto */
 const Consent = {
@@ -182,7 +182,7 @@ const Social = {
   async createChallenge(title, metric, days, friends) { try { const s = Day.today(), id = (await Cloud.request('/rest/v1/challenges', 'POST', { title: title.slice(0, 60), metric, starts_at: iso(s), ends_at: iso(Day.add(s, days)) }, { headers: { Prefer: 'return=representation' } }))?.[0]?.id; if (!id) throw new CloudError('Unerwartete Antwort vom Server'); if (friends.length) await Cloud.request('/rest/v1/challenge_members', 'POST', friends.map(f => ({ challenge_id: id, user_id: f })), { headers: MIN }); return null; } catch (e) { return e.message; } },
   async leave(c) { try { await Cloud.request(c.creator === Cloud.me ? '/rest/v1/challenges?id=eq.' + c.id : `/rest/v1/challenge_members?challenge_id=eq.${c.id}&user_id=eq.${Cloud.me}`, 'DELETE'); } catch (e) { toast(e.message); } },
 };
-/** Kurze Zusammenfassung für den Coach. Stimmung, Zyklus, Medikamente und Blutdruck-Tagebuch sind bewusst nie dabei. */
+/** Kurze Zusammenfassung für den Coach. Stimmung, Zyklus, Medikamente, Blutdruck-Tagebuch, Laborwerte und Blutzucker sind bewusst nie dabei. */
 function coachContext() {
   return untrack(() => {
     const o = ['Alter: ' + profile().age], g = Food.goals(), kg = Food.kg(), hd = Watch.history(), d = Recovery.scores(), t = Day.today(); if (kg) o.push(`Gewicht: ${nf(kg, 1)} kg` + (g.targetKg ? `, Zielgewicht ${nf(g.targetKg, 1)} kg` : '')); o.push(`Kalorienziel: ${Math.trunc(g.kcal)} kcal`);

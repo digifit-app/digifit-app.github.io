@@ -1,13 +1,13 @@
 /* Startseite wie beim Handy: Seiten mit Symbolen, Ordnern und Widgets, frei anzuordnen */
 'use strict';
 const WIDGETS = {
-  PULS: ['Puls', 'favorite', 'LIVE'], SCHRITTE: ['Schritte', 'directions_walk', 'STATISTIK'], TAGESFORM: ['Tagesform', 'wb_sunny', 'TAGESFORM', true], SCHLAF: ['Schlaf', 'bedtime', 'TAGESFORM', true], GEGESSEN: ['Gegessen', 'restaurant', 'ERNAEHRUNG'], WASSER: ['Wasser', 'water_drop', 'ERNAEHRUNG'],
+  HERZ: ['Dein Tag', 'favorite', 'TAGESFORM'], PULS: ['Puls', 'favorite', 'LIVE'], SCHRITTE: ['Schritte', 'directions_walk', 'STATISTIK'], TAGESFORM: ['Tagesform', 'wb_sunny', 'TAGESFORM', true], SCHLAF: ['Schlaf', 'bedtime', 'TAGESFORM', true], GEGESSEN: ['Gegessen', 'restaurant', 'ERNAEHRUNG'], WASSER: ['Wasser', 'water_drop', 'ERNAEHRUNG'],
   PLAN: ['Trainingsplan', 'calendar_month', 'PLAN'], GEWICHT: ['Gewicht', 'monitor_weight', 'ERNAEHRUNG'], LEVEL: ['Level', 'emoji_events', 'LEVEL'], STRECKE: ['Virtuelle Strecke', 'route', 'LEVEL'], STIMMUNG: ['Stimmung', 'sentiment_satisfied', 'STIMMUNG'], WETTER: ['Wetter zum Training', 'cloud', 'GPS'], FLUSELO: ['Mein Fluselo', 'fluselo', 'BUDDY'],
 };
 const SIZES = ['', 'Klein', 'Mittel', 'Groß'], MOODS = ['😞', '🙁', '😐', '🙂', '😄'];
 const HomeStore = {
   app: d => ({ id: uuid(), kind: 'app', dest: d, size: 1, name: '', apps: [] }), folder: (name, apps) => ({ id: uuid(), kind: 'folder', size: 1, name, apps }), w: (widget, size) => ({ id: uuid(), kind: 'widget', widget, size, name: '', apps: [] }),
-  defaults() { const a = this.app, w = this.w, f = (n, k) => this.folder(n, DEST[k].kids.filter(d => d !== 'TRAINING')); /* Training, Essen, Coach und Mehr stehen immer in der Leiste unten, deshalb nicht noch einmal hier */ return [[{ id: uuid(), kind: 'coach', size: 1, apps: [] }, { id: uuid(), kind: 'heart', size: 3, apps: [] }, ...['TAGESFORM', 'GPS', 'WASSER', 'UHR'].map(a), f('Auswertung', 'F_AUSWERTUNG'), f('Fitness', 'F_TRAINING'), f('Wohlbefinden', 'F_WOHL'), f('Freunde', 'F_FREUNDE')], [w('SCHRITTE', 1), w('SCHLAF', 1), w('GEGESSEN', 2), w('TAGESFORM', 1), w('WASSER', 1), w('PLAN', 2), w('LEVEL', 1), w('STRECKE', 1)]]; },
+  defaults() { const a = this.app, w = this.w, f = (n, k) => this.folder(n, DEST[k].kids.filter(d => d !== 'TRAINING')); /* Training, Essen, Coach und Mehr stehen immer in der Leiste unten, deshalb nicht noch einmal hier */ return [[{ id: uuid(), kind: 'coach', size: 1, apps: [] }, { id: uuid(), kind: 'heart', size: 3, apps: [] }, ...['TAGESFORM', 'GPS', 'WASSER', 'UHR'].map(a), f('Auswertung', 'F_AUSWERTUNG'), f('Fitness', 'F_TRAINING'), f('Wohlbefinden', 'F_WOHL'), f('Freunde', 'F_FREUNDE')], [w('HERZ', 2), w('SCHRITTE', 1), w('SCHLAF', 1), w('GEGESSEN', 2), w('TAGESFORM', 1), w('WASSER', 1), w('LEVEL', 1), w('STRECKE', 1), w('PLAN', 2)]]; },
   init() { const p = Store.load('home.json'); this.pages = sig(Array.isArray(p) && p.length ? p : this.defaults()); },
   set(p) { p = p.map(l => l.filter(i => !(i.kind === 'folder' && !i.apps.length)).map(i => i.kind === 'folder' && i.apps.length === 1 ? { ...this.app(i.apps[0]), id: i.id } : i)); if (p.length > 1) p = p.filter(l => l.length); if (!p.length) p = [[]]; Store.save(p, 'home.json'); this.pages(p); },
   item(id) { return this.pages.peek().flat().find(i => i.id === id); }, without(id) { return this.pages.peek().map(l => l.filter(i => i.id !== id)); },
@@ -30,7 +30,9 @@ function AppIcon(d, onclick, o = {}) {
 }
 const IconGrid = (list, pick) => h('div.icongrid', list.map(d => AppIcon(d, () => pick(d))));
 const SearchBox = (hint, oninput) => { const i = h('input', { type: 'search', placeholder: hint, 'aria-label': hint, oninput: () => oninput(i.value) }); const b = h('label.searchbox.glass', icon('search', 20), i); b.input = i; return b; };
-const Mini = (ic, v, l) => h('div.mini', h('b', icon(ic, 14), v), h('span', l));
+const Mini = (ic, v, l, c) => c && !techy() ? h('div.mini.chip2', IconChip(ic, c, 26), h('div', h('b', v), h('span', l))) : h('div.mini', h('b', icon(ic, 14), v), h('span', l));
+/** Farbe des Werts, überall in der App gleich */
+const WIDGET_HUE = { HERZ: Hue.pulse, PULS: Hue.pulse, SCHRITTE: Hue.steps, TAGESFORM: Hue.day, SCHLAF: Hue.sleep, GEGESSEN: Hue.food, WASSER: Hue.water, PLAN: Hue.calories, GEWICHT: Hue.weight, LEVEL: Hue.level, STRECKE: Hue.distance, STIMMUNG: Hue.training, WETTER: Hue.oxygen, FLUSELO: DEST.BUDDY.color };
 
 function HomeScreen() {
   const pager = h('div.pager', { onscroll: () => { const n = Math.round(pager.scrollLeft / Math.max(1, pager.firstElementChild?.offsetWidth || 1)); if (n !== cur.peek()) { cur(n); HomeUi.page = n; } } }), cur = sig(HomeUi.page), ed = HomeUi.editing;
@@ -69,7 +71,7 @@ function Cell(it, ed) {
   if (it.kind === 'app') return AppIcon(it.dest, () => ed ? menu() : Router.open(it.dest));
   if (it.kind === 'folder') return h('button.app', { onclick: () => FolderOverlay(it.id), type: 'button', 'aria-label': 'Ordner ' + it.name }, h('span.appi.fold.glass', it.apps.slice(0, 9).map(d => DEST[d] ? h('i', { style: { background: DEST[d].color } }, icon(DEST[d].icon, 8)) : null)), h('span.appl', it.name));
   if (it.kind === 'coach') return CoachBar(ed); if (it.kind === 'heart') return HeartWidget(it, ed, menu);
-  const k = WIDGETS[it.widget]; if (!k) return null; return h('button.widget.glass', { type: 'button', 'aria-label': k[0], onclick: () => ed ? menu() : Router.open(k[3] && !untrack(() => Pro.active()) ? 'PRO' : k[2]) }, h('span.wt', icon(k[1], 16), k[0]), it.widget === 'FLUSELO' ? FluseloWidget(it.size) : h('i.sp'), it.widget === 'FLUSELO' ? null : () => Widget(it.widget, it.size, k));
+  const k = WIDGETS[it.widget]; if (!k) return null; return h('button.widget.glass', { type: 'button', 'aria-label': k[0], onclick: () => ed ? menu() : Router.open(k[3] && !untrack(() => Pro.active()) ? 'PRO' : k[2]) }, it.widget === 'WASSER' ? () => WaterWaves(Food.ml(Date.now()) / Math.max(1, Food.goals().waterMl), Hue.water) : null, h('span.wt', { style: techy() ? { color: 'var(--accent)' } : null }, techy() ? icon(k[1], 16) : IconChip(k[1], WIDGET_HUE[it.widget], 24), k[0]), it.widget === 'FLUSELO' ? FluseloWidget(it.size) : () => Widget(it.widget, it.size, k));
 }
 function CoachBar(ed) {
   const send = () => { const t = i.value.trim(); if (t) { Coach.draft = t; Coach.auto = true; i.value = ''; } Router.open('COACH'); }, i = h('input', { placeholder: 'Frag den Coach …', 'aria-label': 'Frag den Coach', disabled: ed, enterkeyhint: 'send' });
@@ -81,26 +83,27 @@ function HeartWidget(it, ed, menu) {
     const m = mode(), sp = id => cap1(sport(id).label.toLowerCase());
     if (m === 'run') return untrack(() => [RouteMap(() => Run.s().route, { cls: 'fill', still: true }), h('div.minis', () => { const r = Run.s(); return [Mini('map', nf(r.meters / 1000, 2) + ' km', sp(r.sport)), Mini('timer', hms(r.elapsed), 'Zeit'), Mini('favorite', Watch.live().bpm ?? '--', 'Puls')]; })]);
     if (m === 'wo') return untrack(() => [h('div.heartbox', HeartView(), FluseloAtHeart(ed)), h('div.minis', () => { const w = Workouts.run(); return w ? [Mini('favorite', w.bpm ?? '--', 'Puls'), Mini('timer', hms(Workouts.secs(w)), sp(w.sport)), Mini('local_fire_department', Math.round(w.kcal), 'kcal')] : null; }), h('small.runs', () => Workouts.run()?.paused ? 'Training pausiert · tippen zum Öffnen' : 'Training läuft · tippen zum Öffnen')]);
-    return untrack(() => [h('div.heartbox', HeartView(), h('div.bpm', { class: big ? 'xl' : '' }, h('b', () => Watch.live().bpm ?? '--'), h('span', 'BPM')), FluseloAtHeart(ed, big)), big ? h('div.minis', () => { const s = Recovery.scores(); return [Mini('wb_sunny', Pro.active() ? s.readiness ?? '--' : 'Pro', 'Tagesform'), Mini('directions_walk', nf(Watch.live().steps), 'Schritte'), Mini('bedtime', s.sleepHours ? nf(s.sleepHours, 1) + ' h' : '--', 'Schlaf')]; }) : null]);
+    return untrack(() => [h('div.heartbox', HeartView(), h('div.bpm', { class: big ? 'xl' : '' }, h('b', () => Watch.live().bpm ?? '--'), h('span', 'BPM')), FluseloAtHeart(ed, big)), big ? h('div.minis.glass', () => { const s = Recovery.scores(); return [Mini('wb_sunny', Pro.active() ? s.readiness ?? '--' : 'Pro', 'Tagesform', Hue.day), Mini('directions_walk', nf(Watch.live().steps), 'Schritte', Hue.steps), Mini('bedtime', s.sleepHours ? nf(s.sleepHours, 1) + ' h' : '--', 'Schlaf', Hue.sleep)]; }) : null]);
   });
 }
 function Widget(k, size, d) {
-  const B = (v, u) => h('span.wb', h('b', v), u ? h('small', u) : null), F = f => h('span.wbar', h('i', { style: { width: clamp(f * 100, 0, 100) + '%' } })), S = (t, n = 2) => h('span.ws', { style: { '-webkit-line-clamp': n, webkitLineClamp: n } }, t), more = size > 1, now = Date.now();
-  if (d[3] && !Pro.active()) return [h('span.wpro', icon('lock', 18), 'Mit Pro'), S('Tippen für mehr')];
-  const live = Watch.live(), g = Food.goals();
+  const B = (v, u) => h('span.wb', { class: size > 1 ? 'xl' : '' }, h('b', v), u ? h('small', u) : null), S = (t, n = 2) => h('span.ws', { style: { '-webkit-line-clamp': n, webkitLineClamp: n } }, t), more = size > 1, now = Date.now(), gap = () => h('i.sp'), cy = techy(), c = cy && k !== 'WASSER' ? 'var(--accent)' : WIDGET_HUE[k];
+  if (d[3] && !Pro.active()) return [gap(), h('span.wpro', icon('lock', 18), 'Mit Pro'), S('Tippen für mehr')];
+  const live = Watch.live(), g = Food.goals(), Mid = x => h('span.wmid', x), Fill = x => h('span.wfill', x), Side = (...x) => h('span.wside', x), Text = (...x) => h('span.wtext', x), Ring = (f, v, u, z = 92) => GradientRing(f, c, z, z > 92 ? 11 : 10, h('b', v), u ? h('small', u) : null);
   switch (k) {
-    case 'PULS': return [B(live.bpm ?? '--', 'bpm'), more ? LineChart(live.trace.slice(-60), size === 3 ? 180 : 56) : null];
-    case 'SCHRITTE': return [B(nf(live.steps), more ? 'von ' + nf(g.steps) : ''), F((live.steps || 0) / g.steps)];
-    case 'TAGESFORM': { const s = Recovery.scores(); return [B(s.readiness ?? '--', '/ 100'), more ? S(s.text, size === 3 ? 6 : 2) : null]; }
-    case 'SCHLAF': { const s = Recovery.scores(); return [B(s.sleepHours ? nf(s.sleepHours, 1) : '--', 'Std.'), S(s.sleepScore != null ? 'Score ' + s.sleepScore : 'Noch keine Nacht')]; }
-    case 'GEGESSEN': { const t = Food.totals(now); return [B(nf(Math.round(t.kcal)), `/ ${nf(Math.round(g.kcal))} kcal`), F(t.kcal / Math.max(1, g.kcal)), more ? S(`Eiweiß ${nf(t.protein)} g · KH ${nf(t.carbs)} g · Fett ${nf(t.fat)} g`) : null]; }
-    case 'WASSER': { const ml = Food.ml(now); return [B(nf(Math.round(ml)), 'ml'), F(ml / Math.max(1, g.waterMl))]; }
-    case 'PLAN': { const n = Plans.visibleNext(); return n ? [h('b.wn', n.title), more ? S(n.detail, size === 3 ? 6 : 2) : null] : S('Plan wählen'); }
-    case 'GEWICHT': return B(Food.kg() ? nf(Food.kg(), 1) : '--', 'kg');
-    case 'LEVEL': { const l = XP.level(), p = XP.s().points; return [B(l, XP.title(l)), F(XP.progress()), more ? S(`${nf(p)} XP · noch ${nf(XP.need(l + 1) - p)} bis Level ${l + 1}`) : null]; }
-    case 'STRECKE': { const a = Adv.active(), km = Adv.s().m / 1000; if (!a) return S('Tippen und eine Strecke starten, z. B. Jakobsweg', 4); const n = a.stops.find(s => s[0] > km); return [B(nf(km), `/ ${nf(a.km)} km`), F(km / a.km), more ? S(`${a.icon} ${a.name}` + (n ? ' · nächste Etappe ' + n[1] : '')) : null]; }
-    case 'STIMMUNG': { const t = Well.today(); return t ? h('span.wmood', MOODS[t.mood - 1]) : S('Wie geht’s dir heute? Tippen zum Eintragen', 4); }
-    case 'WETTER': { const c = Workouts.chosen(), sp = Wx.profile(c) ? c : 'RUN', ok = Geo.allowed() || DEMO, x = Wx.s(), n = x?.hours[0]; if (!ok) return S('Tippen und im GPS-Training den Standort erlauben', 4); if (!x) untrack(() => { if (!Wx.error.peek()) Wx.refresh(sp); }); if (!n) return S(Wx.error() || 'Wetter wird geladen …'); return [B(`${Wx.emoji(n.symbol)} ${Math.round(n.temp)}`, `°C · ${Math.round(n.wind || 0)} km/h`), h('span.ws', { style: { color: { gut: 'var(--green)', geht: 'var(--amber)' }[x.verdict] || 'var(--red)', fontWeight: 600 } }, Wx.verdict(x.verdict)), more && x.hints[0] ? S(x.hints[0].text, size === 3 ? 5 : 2) : null]; }
+    case 'HERZ': { const l = heartGoals(); return size === 1 ? Fill(HeartRings(l)) : size === 2 ? Side(HeartRings(l), h('span.wgoals', l.map(GoalLine))) : [Fill(HeartRings(l)), h('span.wgoals.row', l.map(GoalLine))]; }
+    case 'PULS': return [gap(), B(live.bpm ?? '--', 'bpm'), LineChart(live.trace.slice(-60), size === 3 ? 180 : more ? 56 : 40, { color: cy ? null : c })];
+    case 'SCHRITTE': return [MiniBars(stepsWeek(), c, g.steps), B(nf(live.steps), more ? 'von ' + nf(g.steps) : '')];
+    case 'TAGESFORM': { const s = Recovery.scores(), r = Ring((s.readiness ?? 0) / 100, s.readiness ?? '--', 'von 100', more ? 96 : 92); return more ? Side(r, Text(S(s.text, size === 3 ? 8 : 4))) : Mid(r); }
+    case 'SCHLAF': { const s = Recovery.scores(), n = lastNight(Watch.history()); return [s.sleepHours && n.length ? Fill(Hypno(n, '100%')) : Mid(icon('bedtime', 38, lighter(c))), s.sleepHours ? B(nf(s.sleepHours, 1), 'Std.' + (s.sleepScore != null ? ` · Score ${s.sleepScore}` : '')) : S('Noch keine Nacht')]; }
+    case 'GEGESSEN': { const t = Food.totals(now), f = t.kcal / Math.max(1, g.kcal), v = nf(Math.round(t.kcal)); return more ? Side(Ring(f, v, 'von ' + nf(Math.round(g.kcal)), 104), Text(MacroBar('Eiweiß', t.protein, Food.proteinGoal(), Hue.protein), MacroBar('Kohlenhydrate', t.carbs, g.kcal * .45 / 4, Hue.carbs), MacroBar('Fett', t.fat, g.kcal * .3 / 9, Hue.fat))) : Mid(Ring(f, v, 'kcal')); }
+    case 'WASSER': return [gap(), B(nf(Food.ml(now) / 1000, 1), `von ${nf(g.waterMl / 1000, 1)} l`)];
+    case 'PLAN': { const n = Plans.visibleNext(), a = Plans.active(); return [more ? Mid(WeekDots(c)) : gap(), n ? [h('b.wn', n.title), more ? S(n.detail, size === 3 ? 6 : 2) : null, a ? h('span.wbar', h('i', { style: { width: Plans.progress(a) * 100 + '%', background: c } })) : null] : [h('b.wn', { class: more ? '' : 'sm' }, 'Was trainierst du diese Woche?'), more ? S('Lass dir einen Wochenplan machen, passend zu dir.') : null]]; }
+    case 'GEWICHT': { const l = [...Food.weights()].sort((a, b) => a.date - b.date).slice(-30).map(x => x.kg); return [l.length > 1 ? Fill(LineChart(l, '100%', { pad: .5, color: cy ? null : c })) : gap(), B(Food.kg() ? nf(Food.kg(), 1) : '--', 'kg')]; }
+    case 'LEVEL': { const l = XP.level(), p = XP.s().points; return more ? Side(Ring(XP.progress(), l, 'Level', 96), Text(h('b.wn', XP.title(l)), S(`${nf(p)} XP · noch ${nf(XP.need(l + 1) - p)} bis Level ${l + 1}`))) : Mid(Ring(XP.progress(), l, XP.title(l))); }
+    case 'STRECKE': { const a = Adv.active(), km = Adv.s().m / 1000; if (!a) return [Fill(Trail(.62, c)), S('Lauf den Jakobsweg, Etappe für Etappe')]; const n = a.stops.find(s => s[0] > km); return [Fill(Trail(km / a.km, c)), B(nf(km), `von ${nf(a.km)} km`), more ? S(`${a.icon} ${a.name}` + (n ? ' · nächste Etappe ' + n[1] : '')) : null]; }
+    case 'STIMMUNG': { const t = Well.today(); return t ? Mid(h('span.wmood', MOODS[t.mood - 1])) : [gap(), S('Wie geht’s dir heute? Tippen zum Eintragen', 4)]; }
+    case 'WETTER': { const id = Workouts.chosen(), sp = Wx.profile(id) ? id : 'RUN', ok = Geo.allowed() || DEMO, x = Wx.s(), n = x?.hours[0]; if (!ok) return [gap(), S('Tippen und im GPS-Training den Standort erlauben', 4)]; if (!x) untrack(() => { if (!Wx.error.peek()) Wx.refresh(sp); }); if (!n) return [gap(), S(Wx.error() || 'Wetter wird geladen …')]; return [gap(), B(`${Wx.emoji(n.symbol)} ${Math.round(n.temp)}`, `°C · ${Math.round(n.wind || 0)} km/h`), h('span.ws', { style: { color: { gut: 'var(--green)', geht: 'var(--amber)' }[x.verdict] || 'var(--red)', fontWeight: 600, opacity: 1 } }, Wx.verdict(x.verdict)), more && x.hints[0] ? S(x.hints[0].text, size === 3 ? 5 : 2) : null]; }
   }
 }
 function ItemMenu(it) {

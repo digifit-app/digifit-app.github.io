@@ -58,3 +58,42 @@ const persons = n => n === 1 ? '1 Person' : n + ' Personen';
 const needAi = then => Cloud.me ? Consent.need('ai', then) : Router.open('KONTO');
 /** Datum wählen: das Feld des Browsers als Knopf */
 const DateBtn = (text, value, pick, o = {}) => { const i = h('input', { type: 'date', value, min: o.min, max: o.max, 'aria-label': o.label || text, oninput: () => Iso.ok(i.value) && pick(i.value) }); return h('label.btn.datebtn', { onclick: e => { if (e.target !== i) return; try { i.showPicker?.(); } catch { } } }, h('span', text), i); };
+// ------------------------------------------------------------ Sport
+const sportIcon = id => ({ WALK: 'directions_walk', HIKE: 'directions_walk', NORDIC: 'directions_walk', BIKE: 'bike', MTB: 'bike', EBIKE: 'bike', ERGO: 'bike', HIIT: 'local_fire_department' })[id] || { OUTDOOR: 'directions_run', WATER: 'waves', WINTER: 'snow', FITNESS: 'fitness_center', INDOOR: 'monitor_heart', BALL: 'ball', FIGHT: 'local_fire_department' }[SPORTS[id]?.cat] || 'timer';
+/** Verlauf der großen Trainingskarte, je Art von Sport eine eigene Stimmung */
+const sportColors = id => ['WALK', 'HIKE', 'NORDIC', 'TRAIL'].includes(id) ? ['#3FCF8E', '#0F8A6D'] : ['BIKE', 'MTB', 'EBIKE', 'ERGO'].includes(id) ? ['#4FA8FF', '#4A4FE0'] : { OUTDOOR: ['#FF8A3D', '#EE2F5E'], WATER: ['#36C8E8', '#1767C9'], WINTER: ['#8FC7F5', '#4A6FD0'], FITNESS: ['#FF6A5E', '#B02A7C'], INDOOR: ['#B06CF5', '#5E3FD0'], BALL: ['#7CCB45', '#1E8E5A'], FIGHT: ['#FF8A4A', '#C4233B'] }[SPORTS[id]?.cat] || ['#8A93A8', '#4B5470'];
+/** Zuletzt gemachte Sportart als Kachel mit Symbol */
+const SportIconTile = (id, active, pick) => h('button.panel.stile', { type: 'button', class: active ? 'active' : '', 'aria-pressed': String(active), style: { '--c': hue(sportColors(id)[0]) }, onclick: () => pick(id) }, IconChip(sportIcon(id), sportColors(id)[1], 38), h('span', sport(id).label));
+/** Werkzeug als Kachel: Symbol oben, Name darunter */
+const ToolTile = (ic, color, text, onclick, locked) => h('button.panel.ttile', { type: 'button', onclick }, h('span', IconChip(ic, color, 38), locked ? () => locked() ? icon('lock', 16, '#E8B830') : null : null), h('b', text));
+const MINI_LOOK = { morning: ['wb_sunny', '#FFB63D', '#F26A3D'], office: ['self_improvement', '#45B8F0', '#2E6BD9'], hiit7: ['local_fire_department', '#FF6A5E', '#C4245C'], core: ['fitness_center', '#B06CF5', '#6A3FD0'], legs: ['directions_run', '#3FCF8E', '#138A72'], calm: ['bedtime', '#6E7BFF', '#3A3AA8'] };
+/** Mini-Workout als farbige Karte zum seitlichen Wischen */
+const MiniCard = (m, onclick) => { const [ic, a, b] = MINI_LOOK[m.id] || MINI_LOOK.calm; return h('button.minicard', { type: 'button', onclick, 'aria-label': `${m.name}, ${m.minutes} Minuten`, style: { '--a': a, '--b': b } }, h('span.heroi', icon(ic, 108)), h('i', m.minutes + ' min'), h('b', m.name), h('small', m.goal)); };
+/** Diese Woche von Montag bis Sonntag: Tage mit Training sind gefüllt, heute hat einen Rand */
+function WeekDots(color) { const t = Day.today(), mo = Day.add(t, -((new Date(t).getDay() + 6) % 7)), done = new Set(Workouts.list().map(w => Day.start(w.start))); return h('span.weekdots', { style: { '--c': color, '--l': lighter(color) } }, ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((n, i) => { const d = Day.add(mo, i), on = done.has(d); return h('span', { class: d === t ? 'now' : '' }, h('i', { class: on ? 'on' : '' }, on ? icon('check', 18) : null), n); })); }
+/** Geschlängelter Weg mit Punkt am erreichten Stand (virtuelle Strecke) */
+function Trail(f, color) {
+  const box = h('span.trail'), p = svgEl('path', { d: 'M6,74C50,81 10,29 48,37S52,2 94,6', fill: 'none' }), draw = () => {
+    const w = box.clientWidth, hh = box.clientHeight; if (!w || !hh) return; const r = 5, d = `M${r * 1.5},${hh - r * 1.5}C${w * .5},${hh * 1.02} ${w * .1},${hh * .36} ${w * .48},${hh * .46}C${w * .86},${hh * .56} ${w * .52},${hh * .02} ${w - r * 1.5},${r * 1.5}`, a = (o) => svgEl('path', { d, fill: 'none', 'stroke-linecap': 'round', ...o }), way = a({ style: `stroke:${color}`, 'stroke-width': 5, pathLength: 1, 'stroke-dasharray': `${clamp(f, 0, 1)} 2` }), s = svgEl('svg', { viewBox: `0 0 ${w} ${hh}` }, a({ style: 'stroke:var(--text);opacity:.28', 'stroke-width': 3, 'stroke-dasharray': '1 8' }), f > .005 ? way : null); box.replaceChildren(s); const at = way.getPointAtLength?.(0) && (() => { const q = a({}); s.append(q); const z = q.getPointAtLength(q.getTotalLength() * clamp(f, 0, 1)); q.remove(); return z; })(); if (at) s.append(svgEl('circle', { cx: at.x, cy: at.y, r: r + 2, fill: '#fff' }), svgEl('circle', { cx: at.x, cy: at.y, r, style: `fill:${color}` })); };
+  const ro = new ResizeObserver(draw); ro.observe(box); onOff(() => ro.disconnect()); return box;
+}
+/** Nährwert als Zeile mit eigenem Balken */
+const MacroBar = (l, v, goal, color) => h('span.mbar', h('span', h('small', l), h('b', Math.trunc(v) + ' g')), h('i', h('i', { style: { width: clamp(v / Math.max(1, goal) * 100, 0, 100) + '%', background: color } })));
+/** Abzeichen-Serie: Ring bis zum nächsten Abzeichen, in der Mitte das Symbol */
+function StreakTile(ic, color, title, days, best, next, earned) { const c = hue(color); return Panel(h('div.streak', GradientRing(next ? days / next : 1, c, 54, 6, icon(ic, 24, c)), h('span', h('b', days), h('small', days === 1 ? 'Tag' : 'Tage'))), h('div', h('b.sttl', title), h('small.dim', next ? `Nächstes: ${next} Tage` : 'Alle Abzeichen geschafft'), h('small.dim', `Rekord ${best} · ${earned} Abzeichen`))); }
+/** Leuchtende Kugel des Coachs: Farben fließen langsam im Kreis */
+const CoachOrb = () => h('div.orb', { 'aria-hidden': 'true' }, h('i'), h('u'), icon('auto_awesome', 51));
+/** Vorschlag für eine Frage oder Seite: Symbol, Text, Pfeil */
+const AskCard = (ic, color, text, onclick) => h('button.panel.askcard', { type: 'button', onclick }, IconChip(ic, color, 38), h('b.grow', text), icon('chevron_right', 20));
+// ------------------------------------------------------------ Tagesziele
+/** Bewegungsziel pro Tag in Minuten */
+const TRAINING_GOAL = 30;
+/** Die drei Tagesziele für die Herz-Ringe: Schritte, Trainingsminuten und Wasser */
+function heartGoals() {
+  const t = Day.today(), g = Food.goals(), steps = stepsWeek().at(-1), run = Workouts.run(), min = sum(Workouts.list().filter(w => w.start >= t), durMin) + (run ? Math.trunc(Workouts.secs(run) / 60) : 0), ml = Food.ml(Date.now());
+  return [['Schritte', nf(steps), steps / Math.max(1, g.steps), Hue.steps], ['Training', `${min} / ${TRAINING_GOAL} min`, min / TRAINING_GOAL, Hue.training], ['Trinken', `${nf(ml / 1000, 1)} / ${nf(g.waterMl / 1000, 1)} l`, ml / Math.max(1, g.waterMl), Hue.water]];
+}
+/** Schritte der letzten 7 Tage, heute zuletzt */
+function stepsWeek() { const t = Day.today(), d = by(Watch.history().steps.filter(b => b.t >= Day.add(t, -6)), b => Day.start(b.t)), v = Array.from({ length: 7 }, (_, i) => sum(d.get(Day.add(t, i - 6)) || [], b => b.steps)); v[6] = Math.max(v[6], Watch.live().steps || 0); return v; }
+/** Farbton oben auf der Seite: jeder Bereich hat seinen eigenen. Grau nimmt die Farbe des Herzens, Gelb wird Orange, weil es auf Schwarz braun wirkt. */
+function pageTint(c) { if (!c) return null; const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255); return Math.max(r, g, b) - Math.min(r, g, b) < .25 ? null : r > .9 && g > .55 ? Hue.steps : c; }

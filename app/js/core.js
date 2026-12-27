@@ -50,7 +50,7 @@ function h(tag, props, ...kids) {
   const [t, ...cls] = tag.split('.');
   const el = document.createElement(t || 'div');
   if (cls.length) el.className = cls.join(' ');
-  if (props && (props instanceof Node || Array.isArray(props) || typeof props !== 'object')) { kids.unshift(props); props = null; }
+  if (props != null && (props instanceof Node || Array.isArray(props) || typeof props !== 'object')) { kids.unshift(props); props = null; } // auch eine 0 ist ein Inhalt
   if (props) for (const k in props) {
     const v = props[k];
     if (v == null || v === false) continue;
@@ -230,7 +230,7 @@ const ZONE_COLORS = ['#7FA6BD', '#29D9FF', '#3DFFA2', '#FFB23D', '#FF2E4D'];
 const ZONE_NAMES = ['Aufwärmen', 'Fettverbrennung', 'Ausdauer', 'Schwelle', 'Maximum'];
 
 // ------------------------------------------------------------ Bausteine
-const Btn = (text, onclick, o = {}) => h('button.btn', { class: (o.filled ? 'filled ' : '') + (o.active ? 'active ' : '') + (o.cls || ''), onclick, disabled: o.disabled, style: o.style, 'aria-label': o.aria, type: 'button' }, text);
+const Btn = (text, onclick, o = {}) => h('button.btn', { class: (o.icon ? 'ib ' : '') + (o.filled ? 'filled ' : '') + (o.active ? 'active ' : '') + (o.cls || ''), onclick, disabled: o.disabled, style: o.style, 'aria-label': o.aria, type: 'button' }, o.icon ? icon(o.icon, 20) : null, text);
 const Row = (...k) => h('div.row', ...k);
 const Panel = (...k) => h('section.panel', ...k);
 const Card = (props, ...k) => h('section.panel', props, ...k);
@@ -253,7 +253,7 @@ function Field(placeholder, o = {}) {
   return i;
 }
 const Bar = (f, color, o = {}) => h('div.bar', { class: o.cls || '', style: o.h ? { height: o.h + 'px' } : null }, h('i', { style: { width: clamp((f || 0) * 100, 0, 100) + '%', background: o.over && f > 1 ? 'var(--red)' : color || 'var(--accent)' } }));
-const Tile = (t, v, u, f, live) => Card({ class: 'tile' }, h('div.tileh', L2(t), live ? h('i.dot') : null), Big(v, u), Bar(f));
+const Tile = (t, v, u, f, live, look) => Card({ class: 'tile' }, h('div.tileh', look ? IconChip(look[0], look[1], 26) : null, L2(t), h('i.sp'), live ? h('i.dot') : null), Big(v, u), Bar(f, look && hue(look[1])));
 const Chips = (list, cur, pick) => h('div.chips', list.map(([k, l]) => Btn(l, () => pick(k), { active: k === cur })));
 const Empty = t => h('p.empty', t);
 /** Auswahl mit Knöpfen, die ihren Zustand selbst merkt */
@@ -276,15 +276,15 @@ function LineChart(vals, height = 90, o = {}) {
   }, 'chart');
 }
 function BarChart(vals, labels, goal, o = {}) {
-  const mx = Math.max(...vals, goal || 0, 1), f = o.fmt || (v => nf(v));
-  return h('div.barchart', h('div.bars', { style: { height: (o.h || 110) + 'px' } }, goal ? h('u', { style: { bottom: goal / mx * 100 + '%' } }) : null,
-    vals.map((v, i) => h('i', { title: `${labels[i] || ''} ${f(v)}`.trim(), style: { height: Math.max(v > 0 ? 1.5 : 0, v / mx * 100) + '%', background: goal && v >= goal ? 'var(--green)' : o.color || 'var(--accent)', opacity: o.last && i < vals.length - 1 ? .5 : 1 } }))),
+  const cy = techy(), mx = Math.max(...vals, goal || 0, 1) * (cy ? 1 : 1.06), f = o.fmt || (v => nf(v)), soft = v => !cy && goal && v < goal;
+  return h('div.barchart', { style: { '--c': hue(o.color || 'var(--accent)'), '--l': lighter(o.color || 'var(--accent)') } }, h('div.bars', { style: { height: (o.h || 110) + 'px' } }, goal ? h('u', { style: { bottom: goal / mx * 100 + '%' } }) : null,
+    vals.map((v, i) => h('i', { title: `${labels[i] || ''} ${f(v)}`.trim(), style: { height: Math.max(v > 0 ? 1.5 : 0, v / mx * 100) + '%', background: cy && goal && v >= goal ? 'var(--green)' : null, opacity: i < vals.length - 1 && (o.last || soft(v)) ? .5 : 1 } }))),
     labels.length ? h('div.blabels', labels.map(l => h('span', l))) : null);
 }
 const STAGES = { DEEP: ['Tief', '#5B3CFF', 3], LIGHT: ['Leicht', null, 2], REM: ['REM', '#FF2BD6', 1], AWAKE: ['Wach', '#FF9F0A', 0] };
 const stageColor = s => STAGES[s][1] || cssv('--accent');
-function Hypno(seg) {
-  return Canvas(90, (g, w, hh) => {
+function Hypno(seg, height = 90) {
+  return Canvas(height, (g, w, hh) => {
     if (!seg.length) return; const st = seg[0].start, en = seg.at(-1).end; if (en <= st) return;
     seg.forEach(s => { const x = (s.start - st) / (en - st) * w, ww = Math.max(1, (s.end - s.start) / (en - st) * w), y = STAGES[s.stage][2] * hh / 4 + 1; g.fillStyle = stageColor(s.stage); g.beginPath(); g.roundRect(x, y, ww, hh / 4 - 2, Math.min(5, ww / 2)); g.fill(); });
   });
