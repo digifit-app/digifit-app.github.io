@@ -75,6 +75,7 @@ const SETTINGS = [
     ['Tag und Schlaf', [
       setNote('Schrittziel erreicht', 'schritte', 'stepGoal'),
       setNote('Schlafbericht am Morgen', 'schlaf nacht', 'sleepReport'),
+      setting('Wochenrückblick am Sonntag', 'woche rückblick wochenbericht story bilder 19 uhr', () => Switch('Wochenrückblick am Sonntag um 19 Uhr', WeekNote.peek(), setWeekNote)),
       setting('Schlafenszeit', 'bett müde schlaf erinnerung', () => () => { const pro = Pro.active(); return GateSwitch('30 Minuten vor der Schlafenszeit' + (pro ? '' : ' (Pro)'), setBed, yes => pro ? yes() : Nav.pro('TAGESFORM')); }),
     ]],
     ['Erinnerungen', [
