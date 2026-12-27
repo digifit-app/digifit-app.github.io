@@ -13,7 +13,7 @@
 @font-face{font-family:Inter;font-weight:750 900;font-display:swap;src:url(app/fonts/inter_extrabold.ttf)}
 :root{--bg:#080C24;--ink:#fff;--dim:#B4BBD9;--card:rgba(255,255,255,.07);--edge:rgba(255,255,255,.13);--accent:#FF375F;--green:#4CD964;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:20px}
+html{scroll-behavior:smooth;scroll-padding-top:36px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 .w{max-width:1120px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left))}
 a{color:#8FB8FF;text-underline-offset:3px}
@@ -26,9 +26,11 @@ p{margin:0;text-wrap:pretty}
 .dim{color:var(--dim)}small,.small{font-size:14px;color:var(--dim)}
 .hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,#0B1B4D,#16205E 46%,#0A0E2A)}
 .hero>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.top{display:flex;align-items:center;gap:22px;padding-block:16px;flex-wrap:wrap}
+.bar{position:sticky;top:0;z-index:5;background:#0B1B4D;border-bottom:1px solid rgba(255,255,255,.1)}
+.top{display:flex;align-items:center;gap:22px;padding-block:8px}
 .top a{color:#fff;text-decoration:none;font-weight:600;min-height:44px;display:inline-flex;align-items:center}.top a:hover{text-decoration:underline}
-.logo{gap:10px;font-size:20px;font-weight:800!important;margin-right:auto}.logo img{width:36px;height:36px;border-radius:10px}
+.top .tab{background:#fff;color:#0B1B4D;font-weight:700;border-radius:22px;padding:0 20px;white-space:nowrap}.top .tab:hover{text-decoration:none;background:#DCE6FF}
+.logo{gap:10px;font-size:20px;font-weight:800!important;margin-right:auto}.logo img{flex:none;width:36px;height:36px;border-radius:10px}
 .intro{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:24px;align-items:center;padding-block:26px 0}
 .intro>div:first-child{display:grid;gap:18px;justify-items:start;padding-bottom:56px}
 .lead{font-size:19px;color:#DCE3FF;max-width:32em}
@@ -55,6 +57,16 @@ details>*+*{margin-top:12px}
 .shots figure{margin:0;flex:none;width:216px;scroll-snap-align:center;display:grid;gap:12px;align-content:start}
 .shots img{width:100%;height:auto;aspect-ratio:540/1170;border-radius:28px;border:1px solid var(--edge);display:block}
 figcaption b{display:block;font-size:17px}figcaption{font-size:15px;color:var(--dim);line-height:1.4}figcaption b{color:#fff}
+.why{font-size:clamp(30px,4.6vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
+.vs{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.vs th,.vs td{padding:16px 22px;text-align:left;vertical-align:middle;font-weight:400}
+.vs thead th{font-weight:700;font-size:17px;padding-block:14px}.vs thead th+th,.vs tbody td{color:var(--dim)}
+.vs th:first-child{width:62%;background:rgba(59,120,240,.24);border-inline:2px solid #5B93FF}
+.vs thead th:first-child{border-top:2px solid #5B93FF;border-radius:24px 24px 0 0;font-size:20px;font-weight:800}
+.vs tbody tr:last-child th{border-bottom:2px solid #5B93FF;border-radius:0 0 24px 24px}
+.vs tbody th,.vs tbody td{border-top:1px solid var(--edge)}
+.vs tbody th{position:relative;padding-left:60px;color:#DCE3FF;line-height:1.4}.vs tbody th b{display:block;font-size:19px;color:#fff;line-height:1.25;margin-bottom:3px}
+.vs tbody th::before{content:"";position:absolute;left:25px;top:19px;width:9px;height:17px;border:solid var(--green);border-width:0 3.5px 3.5px 0;transform:rotate(42deg)}
 .price{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 .amt{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.amt small{font-size:16px;font-weight:500;letter-spacing:0}
 .plans{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.plans>div{background:rgba(255,255,255,.07);border-radius:20px;padding:18px;display:grid;gap:8px;align-content:space-between}
@@ -62,15 +74,16 @@ figcaption b{display:block;font-size:17px}figcaption{font-size:15px;color:var(--
 .ok{background:rgba(76,217,100,.16);border:1px solid var(--green);border-radius:20px;padding:16px 20px;margin-top:14px;display:none}
 footer{margin-top:64px;border-top:1px solid var(--edge);padding-block:26px 50px;color:var(--dim);font-size:15px;display:grid;gap:6px}footer a{display:inline-flex;align-items:center;min-height:44px;margin-right:18px}
 @media(max-width:900px){.cards,.price{grid-template-columns:minmax(0,1fr)}.intro{grid-template-columns:minmax(0,1fr)}.intro>div:first-child{padding-bottom:8px}.phones{height:430px;overflow:hidden;margin-inline:-20px}}
-@media(max-width:560px){.top{gap:16px}.top a:not(.logo){font-size:15px}.row{width:100%}.row .btn{width:100%}.phones img{width:206px;margin-left:-103px}.plans{grid-template-columns:minmax(0,1fr)}section.w{padding-top:52px}}
+@media(max-width:560px){.top{gap:14px}.top a:not(.logo){font-size:15px}.top .tab{padding:0 14px}.logo{font-size:18px;gap:8px}.logo img{width:32px;height:32px}.vs th,.vs td{padding:14px 12px}.vs tbody td{font-size:15px;line-height:1.35}.vs tbody th{padding-left:38px;font-size:15px}.vs tbody th b{font-size:17px}.vs tbody th::before{left:13px;top:15px}.row{width:100%}.row .btn{width:100%}.phones img{width:206px;margin-left:-103px}.plans{grid-template-columns:minmax(0,1fr)}section.w{padding-top:52px}}
+@media(max-width:374px){.top a[href="#holen"]{display:none}.vs th:first-child{width:58%}.vs tbody td{font-size:14px;hyphens:auto}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<div class="bar"><nav class="top w" aria-label="Seite"><a class="logo" href="#"><img src="app/icons/icon-192.png" alt="">DigiFit</a><a class="tab" href="#vorteile">Ihre Vorteile</a><a href="#holen">Holen</a><a href="#preise">Preise</a></nav></div>
 <header class="hero">
   <svg viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3B78F0"/><stop offset="1" stop-color="#2A3FA8"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9A63C9"/><stop offset="1" stop-color="#4A3790"/></linearGradient></defs><path d="M0 610C190 560 330 660 520 590 760 500 900 250 1200 190V800H0Z" fill="url(#a)" opacity=".6"/><path d="M0 730C260 640 470 770 700 690 910 620 1010 480 1200 450V800H0Z" fill="url(#b)" opacity=".62"/></svg>
   <div class="w">
-    <nav class="top" aria-label="Seite"><a class="logo" href="#"><img src="app/icons/icon-192.png" alt="">DigiFit</a><a href="#holen">Holen</a><a href="#preise">Preise</a></nav>
     <div class="ok" id="ok" role="status">Danke! Dein Pro-Testkauf hat geklappt. (Testmodus, es wurde nichts abgebucht.)<br>So kommt Pro in die App: DigiFit öffnen und im Bereich „Konto“ mit <b>derselben E-Mail-Adresse</b> anmelden, die du beim Kauf angegeben hast. Pro ist dann sofort aktiv.</div>
     <div class="intro">
       <div>
@@ -84,6 +97,24 @@ footer{margin-top:64px;border-top:1px solid var(--edge);padding-block:26px 50px;
   </div>
 </header>
 <main>
+<section class="w" id="vorteile">
+  <h2>Ihre Vorteile</h2>
+  <p class="why">Alles in einer App. Ohne Werbung, ohne Kontozwang, ohne Abozwang.</p>
+  <table class="vs">
+    <thead><tr><th scope="col">DigiFit</th><th scope="col">Oft bei anderen</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><b>Alles an einem Ort</b>Puls, Schlaf, Training und Essen</th><td>Mehrere Apps nebeneinander</td></tr>
+      <tr><th scope="row"><b>Sofort loslegen</b>Ohne Konto, ohne Passwort</th><td>Erst registrieren</td></tr>
+      <tr><th scope="row"><b>Keine Werbung</b>Auch nicht in der kostenlosen Version</th><td>Werbung, bis du bezahlst</td></tr>
+      <tr><th scope="row"><b>Das Wichtigste ist kostenlos</b>Live-Puls, GPS-Training und Essen eintragen</th><td>Wichtige Funktionen nur im Abo</td></tr>
+      <tr><th scope="row"><b>Deine Werte gehören dir</b>Auf unseren Server kommen sie nur mit deiner Einwilligung</th><td>Werte liegen beim Anbieter</td></tr>
+      <tr><th scope="row"><b>Freie Wahl beim Gerät</b>Uhren der App FitCloudPro, zum Beispiel Stahlgear Zeus 2.0, und Pulsgurte mit Bluetooth</th><td>Nur mit dem eigenen Gerät der Marke</td></tr>
+    </tbody>
+  </table>
+  <div class="row"><a class="btn main" href="app/">Kostenlos im Browser starten</a><a class="btn" href="#holen">Für mein Handy holen</a></div>
+  <p class="small">Ein Konto brauchst du nur für Extras wie KI-Coach, Sicherung und Freunde. Uhr und Pulsgurt verbindest du auf Android oder am Computer in Chrome oder Edge. „Oft bei anderen“ meint verbreitete Fitness-, Ernährungs- und Schlaf-Apps, Stand Dezember 2026. Nicht jeder Punkt trifft auf jede App zu.</p>
+</section>
+
 <section class="w" id="holen">
   <h2>So holst du dir DigiFit</h2>
   <div class="cards">
