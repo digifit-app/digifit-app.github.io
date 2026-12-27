@@ -178,9 +178,9 @@ const Geo = {
   async init() { try { const p = await navigator.permissions.query({ name: 'geolocation' }); this.allowed(p.state === 'granted'); p.onchange = () => this.allowed(p.state === 'granted'); } catch { } },
   get() { if (DEMO) return Promise.resolve({ lat: 52.51, lon: 13.38 }); return new Promise((r, j) => { if (!navigator.geolocation) return j(Error('Dieser Browser kennt keinen Standort.')); if (this.last && Date.now() - this.last.t < 600e3) return r(this.last); navigator.geolocation.getCurrentPosition(p => { this.last = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }; this.allowed(true); r(this.last); }, e => j(Error(GEO_ERR[e.code] || 'Standort nicht verfügbar.')), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600e3 }); }); },
 };
-const RUN0 = { sport: 'RUN', running: false, paused: false, start: 0, route: [], meters: 0, elapsed: 0, splits: [], hr: [], iv: '', result: '', gps: '', plan: null, follow: null, guide: [], wasFollow: false };
+const RUN0 = { sport: 'RUN', running: false, paused: false, start: 0, route: [], meters: 0, elapsed: 0, splits: [], hr: [], iv: '', result: '', gps: '', plan: null, follow: null, guide: [], wasFollow: false, race: null };
 const Run = {
-  s: sig(RUN0), voice: pref('voiceCoach', true), watch: null, timer: null, lastTick: 0, splitAt: 0, ivNow: -2, hrAt: 0, snapAt: 0, gap: false, liveAt: 0,
+  s: sig(RUN0), voice: pref('voiceCoach', true), raceMode: pref('raceMode', 'last'), rival: null, watch: null, timer: null, lastTick: 0, splitAt: 0, ivNow: -2, hrAt: 0, snapAt: 0, gap: false, liveAt: 0,
   init() { this.recover(); },
   recover() { const n = Store.load('run-active.json'); if (!n) return; Store.del('run-active.json'); if (n.elapsed <= 60 || Workouts.list.peek().some(w => w.start === n.start)) return; Workouts.save(Workouts.make(n.start, n.savedAt, n.sport, sport(n.sport).met * profile.peek().weightKg * n.elapsed / 3600, n.hr.map(x => x.v), Prof.zones(n.hr), n.hr, n.meters, n.route, n.savedAt - n.start - n.elapsed * 1000)); Records.note(n.meters, n.splits); Notes.post('GPS-Training gerettet', `Die Seite war geschlossen. Gespeichert bis zum letzten Stand: ${nf(n.meters / 1000, 2)} km, ${Math.trunc(n.elapsed / 60)} min.`, 'runrec'); },
   set(o) { this.s({ ...this.s.peek(), ...o }); },
@@ -192,11 +192,14 @@ const Run = {
   begin() {
     const p = this.s.peek(); if (p.running) return; if (!navigator.geolocation && !DEMO) return this.set({ result: 'Dieser Browser kennt keinen Standort.' });
     const now = Date.now(); this.s({ ...RUN0, sport: p.sport, plan: p.plan, follow: p.follow, guide: p.guide, running: true, start: now, gps: 'Suche GPS-Signal …' });
-    Object.assign(this, { lastTick: now, splitAt: 0, ivNow: -2, hrAt: 0, snapAt: now, gap: false, zoneNow: 0, zoneSince: now, zoneSaid: 0, statusMin: 0 }); Workouts.busy(true); Wake.on();
+    Object.assign(this, { rival: null, lastTick: now, splitAt: 0, ivNow: -2, hrAt: 0, snapAt: now, gap: false, zoneNow: 0, zoneSince: now, zoneSaid: 0, statusMin: 0 }); Workouts.busy(true); Wake.on();
     if (DEMO) this.demo(); else this.watch = navigator.geolocation.watchPosition(l => this.onLoc(l), e => { if (e.code === 1) { this.discard(GEO_ERR[1]); } else this.set({ gps: GEO_ERR[e.code] || 'Suche GPS-Signal …' }); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
     this.timer = setInterval(() => this.tick(), 1000); say(sport(p.sport).label + ' gestartet');
   },
-  demo() { let a = 0; const i = setInterval(() => { if (!this.s.peek().running) return clearInterval(i); a += .012; this.onLoc({ timestamp: Date.now(), coords: { latitude: 52.5145 + .0022 * Math.sin(a) + .0006 * Math.sin(3 * a), longitude: 13.3501 + .0062 * Math.cos(a), accuracy: 6, altitude: 38 } }); }, 1000); },
+  demoAt: a => ({ lat: 52.5145 + .0022 * Math.sin(a) + .0006 * Math.sin(3 * a), lon: 13.3501 + .0062 * Math.cos(a) }),
+  /** Vorführung: das letzte Mal auf derselben Runde, ein bisschen langsamer als heute */
+  demoRun() { const start = Day.at(Day.add(Day.today(), -7), 18, 5); return { start, sport: this.s.peek().sport, route: Array.from({ length: 540 }, (_, i) => ({ ...this.demoAt((i + 1) * .012), t: start + i * 1040, s: i * 1.04 })) }; },
+  demo() { let a = 0; const i = setInterval(() => { if (!this.s.peek().running) return clearInterval(i); a += .012; const p = this.demoAt(a); this.onLoc({ timestamp: Date.now(), coords: { latitude: p.lat, longitude: p.lon, accuracy: 6, altitude: 38 } }); }, 1000); },
   toggle() { const s = this.s.peek(); if (!s.running) return; this.lastTick = Date.now(); if (s.paused) this.gap = true; this.set({ paused: !s.paused }); if (!s.paused) this.snap(); say(s.paused ? 'Weiter' : 'Pause'); },
   snap() { this.snapAt = Date.now(); const { sport, start, route, meters, elapsed, splits, hr } = this.s.peek(); Store.save({ sport, start, route, meters, elapsed, splits, hr, savedAt: this.snapAt }, 'run-active.json'); },
   tick() {
@@ -205,32 +208,37 @@ const Run = {
       const n = { ...s, elapsed: s.elapsed + (now - this.lastTick) / 1000 }, b = Watch.freshBpm();
       if (b && now - this.hrAt >= 5000) { this.hrAt = now; n.hr = [...n.hr, { t: now, v: b }]; } this.intervals(n);
       if (this.voice.peek()) { if (b) this.coach(b, now); const m = Math.trunc(n.elapsed / 60); if (m && m % 10 === 0 && m !== this.statusMin && !n.plan?.iv?.length) { this.statusMin = m; say(`${m} Minuten. ${nf(n.meters / 1000, 1)} Kilometer.${b ? ` Puls ${b}.` : ''} Weiter so!`); } }
-      this.s(n); if (now - this.snapAt > 30000) this.snap();
+      if (this.rival) n.race = this.raceView(n.elapsed); this.s(n); if (now - this.snapAt > 30000) this.snap();
     }
     this.lastTick = now;
   },
+  /** Rennen gegen sich selbst: beim ersten GPS-Punkt die früheren Trainings in der Nähe laden. Bei Intervallen gibt der Plan das Tempo vor. */
+  startRace(s, p) { const mode = this.raceMode.peek(); this.rival = mode === 'off' || s.plan?.iv?.length ? null : new RaceEngine(raceTracks(DEMO ? [this.demoRun()] : Workouts.list.peek(), s.sport, p), mode); },
+  raceView(sec) { return { ...this.rival.view(sec), mode: this.rival.mode }; },
   coach(b, now) { const z = Math.max(1, Prof.zone(b)); if (z !== this.zoneNow) { this.zoneNow = z; this.zoneSince = now; return; } if (now - this.zoneSince < 20000 || now - this.zoneSaid < 60000 || this.zoneSaid >= this.zoneSince) return; this.zoneSaid = now; say(['Zone 1, ganz locker. Du kannst etwas zulegen.', 'Zone 2, Grundlagenausdauer. Perfektes Tempo für lange Einheiten.', 'Zone 3, Ausdauer. Gut so, gleichmäßig atmen.', 'Zone 4, Schwelle. Das ist hart, halte es nicht zu lange.', 'Zone 5, Maximum. Bitte etwas langsamer werden.'][z - 1]); },
   intervals(n) { const iv = n.plan?.iv; if (!iv?.length) return; let t = 0, i = -1; for (let k = 0; k < iv.length; k++) { if (Math.trunc(n.elapsed) < t + iv[k][1]) { i = k; break; } t += iv[k][1]; } if (i !== this.ivNow) { this.ivNow = i; say(i >= 0 ? `${iv[i][0]}, ${iv[i][1] >= 60 ? Math.trunc(iv[i][1] / 60) + ' Minuten' : iv[i][1] + ' Sekunden'}` : 'Intervalle geschafft. Locker auslaufen.'); } n.iv = i >= 0 ? `${iv[i][0]} · noch ${mmss(t + iv[i][1] - Math.trunc(n.elapsed))} · ${i + 1}/${iv.length}` : 'Intervalle fertig'; },
   onLoc(l) {
     const s = this.s.peek(), c = l.coords; if (!s.running || s.paused) return; if (!(c.accuracy <= 30)) return this.set({ gps: `GPS ungenau (${Math.round(c.accuracy)} m), warte …` });
-    const p = { lat: c.latitude, lon: c.longitude, t: Math.round(l.timestamp), alt: c.altitude ?? null }, prev = s.route.at(-1), gap = this.gap; let m = s.meters;
+    const sec = s.elapsed + Math.max(0, Date.now() - this.lastTick) / 1000, p = { lat: c.latitude, lon: c.longitude, t: Math.round(l.timestamp), alt: c.altitude ?? null, s: Math.round(sec * 10) / 10 }, prev = s.route.at(-1), gap = this.gap; let m = s.meters;
     if (prev && !gap) { const d = geoDist(prev, p); if (d < 3 && !DEMO) return this.set({ gps: `GPS gut (${Math.round(c.accuracy)} m)` }); m += d; } this.gap = false;
     const n = { ...s, route: [...s.route, p], meters: m, gps: `GPS gut (${Math.round(c.accuracy)} m)` }, km = Math.trunc(m / 1000);
-    if (km > n.splits.length) { const t = n.elapsed - this.splitAt; this.splitAt = n.elapsed; n.splits = [...n.splits, t]; const b = Watch.freshBpm(); if (this.voice.peek()) say(`Kilometer ${km}. Zeit für diesen Kilometer: ${Math.trunc(t / 60)} Minuten ${Math.trunc(t % 60)} Sekunden.${b ? ` Puls ${b}.` : ''}`); }
+    if (!s.route.length) this.startRace(s, p); const race = this.rival?.point(p, sec, m) || null;
+    if (km > n.splits.length) { const t = n.elapsed - this.splitAt; this.splitAt = n.elapsed; n.splits = [...n.splits, t]; const b = Watch.freshBpm(); if (this.voice.peek()) say(`Kilometer ${km}. Zeit für diesen Kilometer: ${Math.trunc(t / 60)} Minuten ${Math.trunc(t % 60)} Sekunden.${b ? ` Puls ${b}.` : ''}${race ? '' : this.rival?.extra(sec) || ''}`); }
+    if (race && this.voice.peek()) say(race); if (this.rival) n.race = this.raceView(sec);
     this.s(n); Geo.last = { ...p, t: Date.now() };
     if (Social.liveShare.peek() && p.t - this.liveAt > 30000) { this.liveAt = p.t; Social.sendLive(p.lat, p.lon, Watch.freshBpm(), Sports.ios(n.sport), m, n.start); }
   },
   end() { clearInterval(this.timer); if (this.watch != null) navigator.geolocation.clearWatch(this.watch); this.watch = null; Store.del('run-active.json'); Workouts.busy(false); Wake.off(); if (Social.liveShare.peek()) Social.stopLive(); this.liveAt = 0; },
   finish() {
     const s = this.s.peek(); if (!s.running) return; this.end(); const o = { running: false, paused: false, follow: null, guide: [] };
-    if (s.elapsed <= 30) return this.set({ ...o, result: 'Zu kurz, nicht gespeichert.' }); say('Training beendet'); Records.note(s.meters, s.splits); let note = '';
-    if (s.plan) { const pl = sum(s.plan.iv || [], x => x[1]); if (s.elapsed >= (pl ? pl * .8 : 600)) Plans.complete(s.plan); else note = '\nPlan-Einheit noch nicht erledigt (zu kurz).'; }
+    if (s.elapsed <= 30) return this.set({ ...o, result: 'Zu kurz, nicht gespeichert.' }); say('Training beendet'); Records.note(s.meters, s.splits); const won = this.rival?.summary(); let note = won ? '\n' + won : '';
+    if (s.plan) { const pl = sum(s.plan.iv || [], x => x[1]); if (s.elapsed >= (pl ? pl * .8 : 600)) Plans.complete(s.plan); else note += '\nPlan-Einheit noch nicht erledigt (zu kurz).'; }
     this.set({ ...o, wasFollow: !!s.follow, result: `Gespeichert: ${nf(s.meters / 1000, 2)} km, ${Math.trunc(s.elapsed / 60)} min, ${Math.trunc(this.kcal(s))} kcal` + note });
     Workouts.save(Workouts.make(s.start, Date.now(), s.sport, this.kcal(s), s.hr.map(x => x.v), Prof.zones(s.hr), s.hr, s.meters, s.route, Date.now() - s.start - s.elapsed * 1000));
     if (s.follow) { const a = RouteMath.attempt(s.guide, s.route); if (!a) return this.more('Route nicht vollständig abgefahren, keine Zeit gewertet.'); Routes.addAttempt(s.follow, a[0], a[1], s.hr.length ? avg(s.hr.map(x => x.v)) : null).then(t => t && this.more(t)); }
   },
   more(l) { this.set({ result: this.s.peek().result + '\n' + l }); },
-  discard(why = 'Verworfen.') { if (!this.s.peek().running) return; this.end(); this.set({ running: false, paused: false, follow: null, guide: [], route: [], result: why }); },
+  discard(why = 'Verworfen.') { if (!this.s.peek().running) return; this.end(); this.set({ running: false, paused: false, follow: null, guide: [], route: [], race: null, result: why }); },
 };
 const RouteMath = {
   length: l => { let m = 0; for (let i = 1; i < l.length; i++) m += geoDist(l[i - 1], l[i]); return m; },

@@ -150,7 +150,7 @@ const Pro = {
 /** Sicherung der App-Daten im eigenen Ordner. Eigene Datei, damit Handy-Sicherungen unberührt bleiben. */
 const Backup = {
   FILES: ['adventure.json', 'badges.json', 'coach.json', 'fasting.json', 'foods.json', 'goals.json', 'history.json', 'home.json', 'lifts.json', 'live.json', 'plan-ai.json', 'plans.json', 'profile.json', 'records.json', 'water.json', 'weights.json', 'workouts.json', 'xp.json'],
-  PREFS: ['design', 'heart', 'bigText', 'contrast', 'notes', 'voiceCoach', 'recents', 'menuList', 'autoIv', 'feedShare'],
+  PREFS: ['design', 'heart', 'bigText', 'contrast', 'notes', 'voiceCoach', 'recents', 'menuList', 'autoIv', 'feedShare', 'raceMode'],
   busy: sig(false), status: sig(''), last: sig(null), path: () => `/storage/v1/object/backups/${Cloud.me}/digifit-web-backup.json`,
   reload() { this.last(Cloud.me ? Cloud.meta()['backup_' + Cloud.me] || null : null); }, forget() { Cloud.setMeta({ ['backup_' + Cloud.me]: null }); this.last(null); },
   build() { const files = {}, prefs = {}; this.FILES.filter(f => !LOCAL_ONLY.includes(f)).forEach(f => { const v = Store.load(f); if (v !== undefined) files[f] = f === 'xp.json' ? { ...v, log: [] } : v; }); this.PREFS.forEach(p => { const v = Store.load('p.' + p); if (v !== undefined) prefs[p] = v; }); return { version: 1, platform: 'web', created: iso(Date.now()), files, prefs }; },

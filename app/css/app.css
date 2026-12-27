@@ -338,3 +338,7 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 /* Warm: Kacheln der Startseite dunkler, sonst stehen Weiß und Orange auf dem hellen Abendhimmel. Runde Ordner: Zeichen bleiben im Kreis. */
 [data-design=WARM]:not(.contrast) body :is(.widget,.minis).glass{background-color:color-mix(in srgb,var(--glasstint) 52%,transparent)}
 :is([data-design=WARM],[data-design=CYBER]) .appi.fold{grid-template-columns:repeat(3,11px);gap:2.5px}:is([data-design=WARM],[data-design=CYBER]) .fold i{width:11px;height:11px}:is([data-design=WARM],[data-design=CYBER]) .fold i svg{width:8px;height:8px}
+/* Rennen gegen sich selbst */
+.racegap{font-family:var(--disp);font-weight:800;font-size:calc(30px*var(--fs));line-height:1.15;font-variant-numeric:tabular-nums}
+.lane>div{position:relative;height:10px;margin:8px 0;border-radius:5px;background:var(--fill)}.lane s{position:absolute;top:2px;height:6px;background:currentColor;opacity:.6}.lane i{position:absolute;top:50%;width:15px;height:15px;margin:-7.5px;border-radius:50%;border:3px solid var(--dim);background:var(--bg)}.lane .me{width:18px;height:18px;margin:-9px;border:0;background:var(--accent)}.lane p{display:flex;justify-content:space-between;font-weight:600;font-size:calc(13px*var(--fs));color:var(--dim)}
+[data-design=CYBER] .lane>div{border-radius:0}
