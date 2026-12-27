@@ -22,7 +22,7 @@ const setWatch = (title, words, need, on, toggle, live) => setting(title, words,
 const setRemind = (title, words, k, minutes) => setting(title, words, () => dyn(() => { const u = Watch.ui(), s = u[k], ok = u.status === 'CONNECTED'; return (Watch.linked(u) || u.demo) && !Watch.can('REMINDERS', u) && !u.caps.includes('BIND') ? null : [Switch(title, s.on, v => Watch.remind(k, v, s.interval), { disabled: !ok }), s.on ? Btns(minutes.map(m => Btn(m + ' min', () => Watch.remind(k, s.on, m), { active: s.interval === m, disabled: !ok }))) : null]; }));
 
 /** Browser-Mitteilungen brauchen erst eine Erlaubnis */
-async function setSystemNotes(v) { if (v && await Notification.requestPermission() !== 'granted') { toast('Der Browser hat Mitteilungen nicht erlaubt.'); return Nav.refresh(); } Notes.s({ ...Notes.s.peek(), system: v }); }
+async function setSystemNotes(v) { if (v && await Notification.requestPermission() !== 'granted') { toast('Dein Browser blockiert Mitteilungen. Tippe auf das Symbol neben der Adresse und erlaube sie dort.', 6000); return Nav.refresh(); } Notes.s({ ...Notes.s.peek(), system: v }); }
 /** Freunde sehen mich beim Training (Pro, mit Einwilligung) */
 const LiveShareSwitch = () => GateSwitch('Freunde sehen mich live, solange ich trainiere' + (untrack(() => Pro.active()) ? '' : ' (Pro)'), Social.liveShare, (y, n) => untrack(() => Pro.active()) ? Consent.need('health', y, n) : Nav.pro('FREUNDE'));
 /** Trainings im Feed der Freunde teilen (mit Einwilligung) */
@@ -88,7 +88,7 @@ const SETTINGS = [
     ['Uhr und App', [
       setNote('Uhr-Akku unter 20 %', 'batterie laden', 'lowBattery'),
       setNote('Uhr getrennt', 'verbindung abbruch', 'disconnect'),
-      setting('Mitteilung vom Browser', 'system benachrichtigung push erlauben', () => 'Notification' in window ? Switch('Auch als Mitteilung vom Browser zeigen', Notes.s.peek().system, setSystemNotes) : null),
+      setting('Mitteilung vom Browser', 'system benachrichtigung push erlauben', () => 'Notification' in window ? Switch('Auch als Mitteilung vom Browser zeigen', Notes.s.peek().system && Notification.permission === 'granted', setSystemNotes) : null),
       setting('Test-Mitteilung', 'ausprobieren probe', () => Btn('Test-Mitteilung', () => Notes.post('DigiFit', 'So sehen Hinweise aus.', 'test'))),
     ]],
   ] },
@@ -179,10 +179,11 @@ const SETTINGS = [
   ] },
 ];
 const setArea = id => SETTINGS.find(a => a.id === id) || SETTINGS[0];
-/** Treffer der Suche als [Bereich, Einstellungen]: jedes Wort muss vorkommen */
+/** Alle Einstellungen für die Suche als [Bereich, Einstellung, Wörter] */
+const allSettings = () => SETTINGS.flatMap(a => a.blocks.flatMap(([head, items]) => items.filter(s => s.words).map(s => [a, s, `${s.words} ${head} ${a.title}`])));
+/** Treffer der Suche als [Bereich, Einstellungen], der beste Bereich zuerst */
 function findSettings(q) {
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return [];
-  return SETTINGS.map(a => [a, a.blocks.flatMap(([head, items]) => items.filter(s => { const text = `${s.title} ${s.words} ${head} ${a.title}`.toLowerCase(); return s.words && words.every(w => text.includes(w)); }))]).filter(x => x[1].length);
+  const l = allSettings(), out = new Map(); Finder.find(q, l.map(([, s, w]) => [s.title, w])).forEach(i => { const [a, s] = l[i]; out.set(a, [...out.get(a) || [], s]); }); return [...out];
 }
 // ------------------------------------------------------------ Seiten
 const AreaRow = (ic, color, title, sub, onclick) => h('button.setlink.area', { type: 'button', onclick }, IconChip(ic, color, 36), h('span.grow', h('b', title), typeof sub === 'function' ? () => h('small', sub()) : h('small', sub)), icon('chevron_right', 22));

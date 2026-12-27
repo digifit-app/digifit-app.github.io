@@ -7,7 +7,7 @@ function armBed() { const b = untrack(() => Recovery.scores()).bedtime; if (!Bed
 function DayPage() {
   effect(() => { if ((Recovery.scores().sleepHours || 0) >= 7) untrack(() => Badges.record('SLEEP')); });
   const R = (v, c) => GradientRing((v ?? 0) / 100, c, 110, 12, h('b.t30', v ?? '--'), h('small', 'von 100'));
-  return [P('Tagesform · Belastung · Schlaf · Serien'), () => { const g = heartGoals(); return Panel(h('div.dayrings', HeartRings(g), h('div', g.map(GoalLine)))); }, () => {
+  return [P('Tagesform · Belastung · Schlaf · Serien'), TodayCard(), () => { const g = heartGoals(); return Panel(h('div.dayrings', HeartRings(g), h('div', g.map(GoalLine)))); }, () => {
     const s = Recovery.scores(), pro = Pro.active(), a = profile().age, cy = techy(), x = s.readiness ?? 0, c = x >= 67 ? cy ? 'var(--green)' : Hue.food : x >= 34 ? cy ? 'var(--amber)' : Hue.day : s.readiness == null ? 'var(--dim)' : cy ? 'var(--red)' : Hue.pulse, vo = Fit.vo2(a, s.restingBase ?? s.resting), fa = vo && Fit.age(vo);
     return [!pro ? ProLock('Tagesform, Belastung, Schlaf-Score und Schlafenszeit', 'TAGESFORM') : [
       s.sick ? Panel(h('b.amber', '⚠ Körper unter Stress'), P('Dein Ruhepuls liegt deutlich über deinem Schnitt und deine Atmung ist auffällig. Das sieht man oft vor einem Infekt, nach Alkohol oder bei viel Stress. Gönn dir heute Ruhe. Wenn du dich krank fühlst oder das anhält, lass es ärztlich abklären.')) : null,
