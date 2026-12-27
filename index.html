@@ -189,6 +189,7 @@ code.link{display:block;word-break:break-all;padding:10px;border-radius:12px;bac
         <button type="submit" style="flex:1">Anmelden</button>
         <button type="button" class="ghost" id="bSignup">Konto anlegen</button>
       </div>
+      <p style="margin:12px 0 0;text-align:center"><a href="#" id="bForgot">Passwort vergessen?</a></p>
     </form>
     <form id="fClaim" hidden>
       <p>Angemeldet als <b id="cWho"></b>. Dieses Konto ist noch kein Admin.</p>
@@ -262,7 +263,7 @@ code.link{display:block;word-break:break-all;padding:10px;border-radius:12px;bac
       <div class="tools"><input id="q" type="search" placeholder="Suchen: E-Mail oder Name" aria-label="Nutzer suchen">
         <button class="danger" id="bBulk" hidden>Ausgewählte löschen</button><button id="bNew">Konto anlegen</button><button class="ghost" data-reload>Aktualisieren</button></div></div>
     <div class="glass card scroll" style="margin-top:0"><table class="stack"><thead><tr>
-      <th><input type="checkbox" id="selAll" aria-label="Alle angezeigten auswählen" style="width:22px;min-height:22px"></th><th>Konto</th><th>Status</th><th>Angelegt</th><th>Zuletzt da</th><th>Daten</th><th>Coach 30&nbsp;T.</th><th>Aktionen</th>
+      <th><input type="checkbox" id="selAll" aria-label="Alle angezeigten auswählen" style="width:22px;min-height:22px"></th><th>Konto</th><th id="thStatus">Status</th><th>Angelegt</th><th>Zuletzt da</th><th>Daten</th><th>KI 30&nbsp;T.</th><th>Aktionen</th>
     </tr></thead><tbody id="tUsers"></tbody></table></div>
   </section>
 
@@ -306,18 +307,18 @@ code.link{display:block;word-break:break-all;padding:10px;border-radius:12px;bac
     <div class="head"><h1>KI-Coach</h1><button class="ghost" data-reload>Aktualisieren</button></div>
     <div class="grid" id="coachKpis"></div>
     <div class="card glass">
-      <h2>Nachrichten pro Tag</h2><h3>letzte 30 Tage · Limit pro Tag: 3 Anfragen mit Free, 25 mit Pro, 2000 für alle zusammen</h3>
+      <h2>KI-Anfragen pro Tag</h2><h3>letzte 30 Tage, Coach, Pläne und Fotos zusammen · Limit pro Tag: 3 Anfragen mit Free, 25 mit Pro, 2000 für alle zusammen</h3>
       <div class="bars" id="chCoach"></div><div class="axis"><span id="axC1"></span><span>heute</span></div>
     </div>
     <div class="card glass">
-      <h2>Kosten schätzen</h2><h3>Preise in US-Dollar pro 1 Million Tokens. Voreingestellt: Claude Opus 5.5 laut <a href="https://platform.claude.com/docs/en/about-claude/pricing" rel="noopener">Preisliste von Anthropic</a> (Stand 21.12.2026), ohne Rabatt durch Caching.</h3>
+      <h2>Kosten schätzen</h2><h3>Preise in US-Dollar pro 1 Million Tokens. Voreingestellt: Claude Haiku 5.5 laut <a href="https://platform.claude.com/docs/en/about-claude/pricing" rel="noopener">Preisliste von Anthropic</a> (Stand 27.12.2026), ohne Rabatt durch Caching.</h3>
       <div class="tools" style="margin-top:10px">
-        <div><label for="pIn">Eingabe</label><input id="pIn" type="number" step="0.01" min="0" value="4" style="width:140px"></div>
-        <div><label for="pOut">Ausgabe</label><input id="pOut" type="number" step="0.01" min="0" value="20" style="width:140px"></div>
+        <div><label for="pIn">Eingabe</label><input id="pIn" type="number" step="0.01" min="0" value="0.1" style="width:140px"></div>
+        <div><label for="pOut">Ausgabe</label><input id="pOut" type="number" step="0.01" min="0" value="0.5" style="width:140px"></div>
       </div>
     </div>
-    <div class="card glass scroll"><h2>Wer nutzt den Coach</h2>
-      <table class="stack" style="margin-top:10px"><thead><tr><th>Konto</th><th>Nachrichten 30 T.</th><th>Tokens 30 T.</th></tr></thead><tbody id="tCoach"></tbody></table></div>
+    <div class="card glass scroll"><h2>Wer nutzt die KI</h2>
+      <table class="stack" style="margin-top:10px"><thead><tr><th>Konto</th><th>Anfragen 30 T.</th><th>Tokens 30 T.</th></tr></thead><tbody id="tCoach"></tbody></table></div>
   </section>
 
   <section class="view" id="v-vorschau"></section>
@@ -364,7 +365,7 @@ const SHOTS = [
   ['essensplan','Essensplan'],['mein-tag','Mein Tag'],['statistik','Statistik'],['coach','KI-Coach'],
   ['trainingsplan','KI-Trainingsplan'],['wochenrueckblick','Wochenrückblick']];
 
-let me = null, users = [], stats = null, recovering = false;
+let me = null, users = [], plans = null, stats = null, stats2 = {}, openReports = 0, recovering = false;
 
 function toast(t, bad) { const e = $('toast'); e.textContent = t; e.style.color = bad ? 'var(--red)' : 'var(--green)'; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 3500); }
 function lmsg(t, ok) { const e = $('lMsg'); e.textContent = t || ''; e.className = 'msg ' + (ok ? 'ok' : 'err'); }
@@ -459,6 +460,12 @@ $('fLogin').addEventListener('submit', async e => {
   if (error) return lmsg(error.message === 'Invalid login credentials' ? 'E-Mail oder Passwort falsch.' : error.message.includes('confirm') ? 'Bitte zuerst die E-Mail bestätigen (Link im Postfach).' : error.message);
   lmsg(''); boot();
 });
+$('bForgot').addEventListener('click', async e => {
+  e.preventDefault(); const email = $('lEmail').value.trim();
+  if (!email) { $('lEmail').focus(); return lmsg('Bitte zuerst deine E-Mail eintragen.'); }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL('passwort.html', location.href).href });
+  error ? lmsg(/rate limit|only request/i.test(error.message) ? 'Zu viele Versuche. Bitte kurz warten.' : error.message) : lmsg('Schau in dein Postfach. Der Link führt dich zu einer Seite, auf der du ein neues Passwort festlegst.', true);
+});
 $('bSignup').addEventListener('click', async () => {
   const email = $('lEmail').value.trim(), password = $('lPass').value;
   if (!email || password.length < 8) return lmsg('E-Mail und Passwort (mindestens 8 Zeichen) eintragen, dann „Konto anlegen“.');
@@ -519,18 +526,23 @@ $('zClose').onclick = () => $('zoom').classList.remove('on');
 $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') $('zoom').classList.remove('on'); });
 
 // ---------- Daten ----------
+const LADEN = { stats: ['admin_stats', 'Übersicht'], users: ['admin_users', 'Nutzer'], routes: ['admin_routes', 'Routen'], ratings: ['admin_ratings', 'Bewertungen'], stats2: ['admin_stats2', 'Community'], feed: ['admin_feed', 'Beiträge'],
+  comments: ['admin_comments', 'Kommentare'], challenges: ['admin_challenges', 'Challenges'], offen: ['admin_reports', 'Meldungen'], reports: ['admin_reports', 'Meldungen'], contracts: ['admin_contract_requests', 'Kündigungen'], tasks: ['admin_stripe_tasks', 'Stripe-Aufgaben'], plans: ['admin_plans', 'Abos'] };
 async function loadAll(manual) {
-  const [s, u, r, ra, s2, fp, fc, ch] = await Promise.all([sb.rpc('admin_stats'), sb.rpc('admin_users'), sb.rpc('admin_routes'), sb.rpc('admin_ratings'),
-    sb.rpc('admin_stats2'), sb.rpc('admin_feed'), sb.rpc('admin_comments'), sb.rpc('admin_challenges')]);
-  const [rp, rpOpen, cr, st] = await Promise.all([sb.rpc('admin_reports', { p_status: $('repStatus').value || null }), sb.rpc('admin_reports', { p_status: 'open' }),
-    sb.rpc('admin_contract_requests'), sb.rpc('admin_stripe_tasks')]);
-  const err = [s, u, r, ra, s2, fp, fc, ch, rp, rpOpen, cr, st].find(x => x.error);
-  if (err) return toast('Fehler beim Laden: ' + err.error.message, true);
-  stats = s.data; users = u.data || [];
-  renderStats(); renderUsers(); renderRoutes(r.data || [], ra.data || []); renderCoach(); renderCommunity(s2.data || {}, fp.data || [], fc.data || [], ch.data || []); stats2 = s2.data || {};
-  renderReports(rp.data || [], (rpOpen.data || []).length); renderContracts(cr.data || [], st.data || []);
-  openReports = (rpOpen.data || []).length; renderStart();
-  if (manual) toast('Aktualisiert');
+  const d = {}, fehlt = new Set(), arg = { offen: { p_status: 'open' }, reports: { p_status: $('repStatus').value || null } };
+  await Promise.all(Object.entries(LADEN).map(async ([k, [fn, name]]) => {
+    const r = await sb.rpc(fn, arg[k]).then(x => x, e => ({ error: e }));
+    if (!r.error) d[k] = r.data; else if (k !== 'plans' || r.error.code !== 'PGRST202') fehlt.add(name);   // admin_plans gibt es erst ab Server-Migration 018
+  }));
+  // Fällt eine Abfrage aus, bleiben die anderen Bereiche sichtbar und der letzte Stand steht weiter da
+  if (d.stats) stats = d.stats; if (d.users) users = d.users; if (d.plans) plans = new Map(d.plans.map(x => [x.id, x])); if (d.stats2) stats2 = d.stats2;
+  if (stats) { renderStats(); renderCoach(); } if (d.users) renderUsers();
+  if (d.routes) renderRoutes(d.routes, d.ratings || []);
+  if (d.feed && d.comments && d.challenges) renderCommunity(stats2, d.feed, d.comments, d.challenges);
+  if (d.offen) openReports = d.offen.length; if (d.reports) renderReports(d.reports, openReports);
+  if (d.contracts) renderContracts(d.contracts, d.tasks || []);
+  renderStart();
+  if (fehlt.size) toast(fehlt.size === new Set(Object.values(LADEN).map(x => x[1])).size ? 'Der Server ist gerade nicht erreichbar.' : 'Nicht geladen: ' + [...fehlt].join(', '), true); else if (manual) toast('Aktualisiert');
 }
 
 const kpi = (label, val, sub) => `<div class="kpi glass"><small>${esc(label)}</small><b style="--l:${String(val).length}">${esc(val)}</b><small>${esc(sub || '')}</small></div>`;
@@ -546,7 +558,7 @@ function renderStats() {
     kpi('Trainings', nf.format(s.workouts_total), `${s.workouts_7d} in 7 Tagen`),
     kpi('Routen', nf.format(s.routes_total), `${zahl(s.ratings_total, 'Bewertung', 'Bewertungen')}, ${zahl(s.attempts_total, 'Lauf', 'Läufe')}`),
     kpi('Freundschaften', nf.format(s.friendships), zahl(s.challenges, 'Challenge', 'Challenges')),
-    kpi('Coach heute', nf.format(s.coach_today), `${nf.format(s.coach_30d)} Nachrichten in 30 Tagen`),
+    kpi('KI heute', nf.format(s.coach_today), `${zahl(s.coach_30d, 'Anfrage', 'Anfragen')} in 30 Tagen`),
     kpi('Gesperrt', nf.format(s.banned), `${zahl(s.unconfirmed, 'E-Mail', 'E-Mails')} unbestätigt`),
   ].join('');
   const sd = s.signups_daily || [];
@@ -556,21 +568,21 @@ function renderCoach() {
   const s = stats, pi = +$('pIn').value || 0, po = +$('pOut').value || 0;
   const cost = (s.coach_in_30d * pi + s.coach_out_30d * po) / 1e6;
   $('coachKpis').innerHTML = [
-    kpi('Nachrichten heute', nf.format(s.coach_today), 'von 2000 erlaubten'),
-    kpi('Nachrichten 30 Tage', nf.format(s.coach_30d), ''),
+    kpi('Anfragen heute', nf.format(s.coach_today), 'von 2000 erlaubten'),
+    kpi('Anfragen 30 Tage', nf.format(s.coach_30d), ''),
     kpi('Tokens 30 Tage', nf.format(s.coach_in_30d + s.coach_out_30d), `${nf.format(s.coach_in_30d)} rein, ${nf.format(s.coach_out_30d)} raus`),
-    kpi('Kosten 30 Tage (ca.)', cost.toLocaleString('de-DE', {style:'currency', currency:'USD'}), 'nach den Preisen unten'),
+    kpi('Kosten 30 Tage (ca.)', cost.toLocaleString('de-DE', {style:'currency', currency:'USD', maximumFractionDigits: cost > 0 && cost < 1 ? 3 : 2}), 'nach den Preisen unten'),
   ].join('');
   const cd = s.coach_daily || [];
-  bars('chCoach', cd, 'n', true, r => `${r.n} Nachr., ${nf.format(r.i + r.o)} Tokens`);
+  bars('chCoach', cd, 'n', true, r => `${zahl(r.n, 'Anfrage', 'Anfragen')}, ${nf.format(r.i + r.o)} Tokens`);
   $('axC1').textContent = cd[0] ? new Date(cd[0].d).toLocaleDateString('de-DE') : '';
   const top = users.filter(u => u.coach_30d > 0).sort((a, b) => b.coach_30d - a.coach_30d);
   $('tCoach').innerHTML = top.length ? top.map(u => `<tr><td>${esc(u.email)}</td><td>${nf.format(u.coach_30d)}</td><td>${nf.format(u.coach_tokens_30d)}</td></tr>`).join('')
-    : '<tr><td colspan="3" class="empty">Noch keine Coach-Nachrichten.</td></tr>';
+    : '<tr><td colspan="3" class="empty">Noch keine KI-Anfragen.</td></tr>';
 }
 ['pIn','pOut'].forEach(id => {
-  try { const v = localStorage.getItem('df2_' + id); if (v) $(id).value = v; } catch {}
-  $(id).addEventListener('input', () => { try { localStorage.setItem('df2_' + id, $(id).value); } catch {} if (stats) renderCoach(); });
+  try { const v = localStorage.getItem('df_haiku55_' + id); if (v) $(id).value = v; } catch {}
+  $(id).addEventListener('input', () => { try { localStorage.setItem('df_haiku55_' + id, $(id).value); } catch {} if (stats) renderCoach(); });
 });
 
 // ---------- Nutzer ----------
@@ -581,7 +593,11 @@ function status(u) {
   if (u.is_admin) t.push('<span class="tag c">Admin</span>');
   return t.join(' ');
 }
+const aboText = u => { const p = plans?.get(u.id); if (!p || p.plan !== 'pro') return '<span class="dim">Free</span>';
+  const art = p.source === 'gift' ? 'geschenkt' : `${p.source === 'apple' ? 'App Store' : 'Stripe'}, ${p.plan_interval === 'year' ? 'jährlich' : 'monatlich'}`;
+  return `<span class="tag g">Pro</span>${p.test ? ' <span class="tag a">Test</span>' : ''}<br><span class="dim">${art}${p.until ? `<br>${p.ends ? 'endet' : 'verlängert'} ${fmtD(p.until)}` : ''}</span>`; };
 function renderUsers() {
+  if (plans && !$('thAbo')) $('thStatus').insertAdjacentHTML('afterend', '<th id="thAbo">Abo</th>');
   const q = $('q').value.trim().toLowerCase();
   const list = users.filter(u => !q || [u.email, u.username, u.display_name].some(x => (x || '').toLowerCase().includes(q)));
   $('tUsers').innerHTML = list.length ? list.map(u => {
@@ -589,16 +605,17 @@ function renderUsers() {
     return `<tr>
       <td data-l="Auswählen">${self ? '' : `<input type="checkbox" class="sel" data-id="${u.id}" aria-label="${esc(u.email)} auswählen" style="width:22px;min-height:22px" ${picked.has(u.id) ? 'checked' : ''}>`}</td>
       <td><b>${esc(u.display_name || u.username || u.email)}</b><br><span class="dim mono">${esc(u.email)}${u.username ? ' · @' + esc(u.username) : ''}</span></td>
-      <td>${status(u)}</td><td>${fmtD(u.created_at)}</td><td>${esc(ago(u.last_sign_in_at))}</td>
+      <td>${status(u)}</td>${plans ? `<td>${aboText(u)}</td>` : ''}<td>${fmtD(u.created_at)}</td><td>${esc(ago(u.last_sign_in_at))}</td>
       <td>${zahl(u.workouts, 'Training', 'Trainings')}, ${zahl(u.routes, 'Route', 'Routen')}<br><span class="dim">Daten ${esc(ago(u.last_data))}</span></td>
       <td>${u.coach_30d}</td>
       <td><div class="acts">
         <button class="sm ghost" data-a="pw" data-id="${u.id}">Passwort</button>
+        ${!plans || (plans.get(u.id)?.source || 'gift') !== 'gift' ? '' : plans.get(u.id)?.gift ? `<button class="sm ghost" data-a="nogift" data-id="${u.id}">Pro beenden</button>` : `<button class="sm ghost" data-a="gift" data-id="${u.id}">Pro schenken</button>`}
         ${u.confirmed ? '' : `<button class="sm ghost" data-a="confirm" data-id="${u.id}">Bestätigen</button>`}
         ${self ? '' : banned ? `<button class="sm" data-a="unban" data-id="${u.id}">Entsperren</button>` : `<button class="sm danger" data-a="ban" data-id="${u.id}">Sperren</button>`}
         ${self ? '' : `<button class="sm danger" data-a="delete" data-id="${u.id}">Löschen</button>`}
       </div></td></tr>`; }).join('')
-    : `<tr><td colspan="8" class="empty">${users.length ? 'Kein Treffer.' : 'Noch keine Konten.'}</td></tr>`;
+    : `<tr><td colspan="9" class="empty">${users.length ? 'Kein Treffer.' : 'Noch keine Konten.'}</td></tr>`;
   syncPick();
 }
 $('q').addEventListener('input', renderUsers);
@@ -636,6 +653,12 @@ async function adminCall(body) {
 $('tUsers').addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const u = users.find(x => x.id === b.dataset.id), name = esc(u.email);
+  if (b.dataset.a === 'gift' || b.dataset.a === 'nogift') {
+    const an = b.dataset.a === 'gift';
+    if (!await dialog(an ? 'Pro schenken?' : 'Geschenktes Pro beenden?', `<p><b>${name}</b> ${an ? 'bekommt Pro ohne Kauf und ohne Enddatum. Du kannst es jederzeit wieder beenden.' : 'hat danach nur noch die kostenlosen Funktionen.'}</p>`, [{ t: an ? 'Schenken' : 'Beenden', cls: an ? '' : 'danger', v: 1 }])) return;
+    b.disabled = true; const { error } = await sb.rpc('admin_gift_pro', { p_user: u.id, p_on: an }); b.disabled = false;
+    return error ? toast(error.message, true) : (toast(an ? 'Pro geschenkt' : 'Pro beendet'), loadAll());
+  }
   let body = { action: b.dataset.a, id: u.id };
   if (b.dataset.a === 'ban') { if (!await dialog('Konto sperren?', `<p><b>${name}</b> kann sich dann nicht mehr anmelden. Die Daten bleiben erhalten, du kannst die Sperre jederzeit aufheben.</p>`, [{t:'Sperren', cls:'danger', v:1}])) return; }
   if (b.dataset.a === 'delete') {
@@ -822,7 +845,6 @@ $('tCon').addEventListener('click', async e => {
 });
 
 // ---------- Startseite: Scheibe und Liste ----------
-let stats2 = {}, openReports = 0;
 const ICON = {
   uebersicht: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   nutzer: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5"/>',
@@ -864,7 +886,7 @@ function cardBody(a) {
       mini = rows(reports.filter(r => r.status === 'open').slice(0, 3).map(r => [snapText(r.snapshot) || RKIND[r.kind], r.reason])); break;
     case 'vertraege': { const open = contracts.filter(x => !x.handled_at); big = `${nf.format(open.length)}<small>offen</small>`; sub = `${contracts.length} ${contracts.length === 1 ? 'Anfrage' : 'Anfragen'} insgesamt`;
       mini = rows(open.slice(0, 3).map(x => [(CKIND[x.kind] || x.kind) + ' · ' + x.email, fmtD(x.received_at)])); break; }
-    case 'coach': big = `${nf.format(s.coach_today || 0)}<small>heute</small>`; sub = `${nf.format(s.coach_30d || 0)} Nachrichten in 30 Tagen`; mini = bars7(s.coach_daily, 'n'); break;
+    case 'coach': big = `${nf.format(s.coach_today || 0)}<small>heute</small>`; sub = `${zahl(s.coach_30d, 'Anfrage', 'Anfragen')} in 30 Tagen`; mini = bars7(s.coach_daily, 'n'); break;
     case 'vorschau': big = 'Demo'; sub = 'Die Web-Version der App im Handyrahmen und alle Bildschirmfotos';
       mini = `<div class="mini" style="gap:8px">${['start', 'live-werte', 'training'].map(f => `<img src="screens/${f}.jpg" alt="" style="flex:1;height:110px;object-fit:cover;object-position:top;border-radius:10px">`).join('')}</div>`; break;
   }
