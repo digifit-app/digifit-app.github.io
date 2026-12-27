@@ -1,10 +1,10 @@
 /* Menü „Mehr“: Scheibe zum Drehen mit einer Karte je Bereich, oder dieselben Karten als Liste */
 'use strict';
 const AREAS = [
-  ['Mein Tag', 'Mein Tag', 'TAGESFORM', 'TAGESFORM', ['STATISTIK', 'BERICHT', 'LEVEL']], ['Training', 'Training', 'F_TRAINING', 'TRAINING', ['GPS', 'KRAFT', 'PLAN', 'GERAETE', 'ROUTEN', 'ENTDECKEN']],
+  ['Mein Tag', 'Mein Tag', 'TAGESFORM', 'TAGESFORM', ['STATISTIK', 'BERICHT', 'LEVEL']], ['Training', 'Training', 'F_TRAINING', 'TRAINING', ['GPS', 'NACHTRAGEN', 'KRAFT', 'PLAN', 'GERAETE', 'ROUTEN', 'ENTDECKEN']],
   ['Ernährung', 'Essen', 'ERNAEHRUNG', 'ERNAEHRUNG', ['ESSENSPLAN', 'EINKAUF', 'ANGEBOTE', 'VORRAT', 'ESSEN', 'FOTO_ESSEN', 'WASSER', 'ZIELE']], ['Uhr & Live-Werte', 'Uhr', 'UHR', 'UHR', ['LIVE', 'WAAGEN', 'ANLEITUNG']],
   ['Wohlbefinden', 'Wohl', 'F_WOHL', 'F_WOHL', ['WERTE', 'BLUTDRUCK', 'STIMMUNG', 'ZYKLUS', 'MEDIS', 'ATMEN', 'BUDDY']], ['Coach', 'Coach', 'COACH', 'COACH', ['PLAN', 'FOTO_ESSEN', 'BERICHT']],
-  ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'WUSEL']], ['Einstellungen', 'Einstellungen', 'AUSSEHEN', 'F_MEHR', ['AUSSEHEN', 'KONTO', 'UMZUG', 'IMPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
+  ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'WUSEL']], ['Einstellungen', 'Einstellungen', 'EINSTELLUNGEN', 'EINSTELLUNGEN', ['AUSSEHEN', 'KONTO', 'UMZUG', 'IMPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
 ].map(([title, short, face, open, items], i) => ({ i, title, short, face, open, items, color: DEST[face].color }));
 const Menu = { list: pref('menuList', false), pos: 0 };
 const STEP = 36, HUB = 540, RIM = 214, UNDER = 84;

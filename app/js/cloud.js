@@ -85,6 +85,8 @@ const Cloud = {
   },
   async syncQuietly() { if (DEMO || !this.uploadAllowed()) return; if (await this.sync()) this.status(''); },
   uploadWorkout(w) { if (DEMO || !this.uploadAllowed()) return; this.upsert('workouts', 'user_id,client_id', [this.row(w)]).catch(() => { }); },
+  /** Von Hand eingetragenes Training auch auf dem Server und im Feed löschen */
+  deleteWorkout(w) { if (DEMO || !this.me) return; ['workouts', 'feed_posts'].forEach(t => this.request(`/rest/v1/${t}?user_id=eq.${this.me}&client_id=eq.${this.row(w).client_id}`, 'DELETE').catch(() => { })); },
   // ---- Freunde
   async loadFriends() {
     const me = this.me; if (!me) return; try {

@@ -245,7 +245,7 @@ function Switch(text, val, onchange, o = {}) {
 function Stepper(label, value, unit, onchange, { min = 0, max = 999, step = 1, fmt } = {}) {
   let v = value; const out = h('b'); const show = () => out.textContent = (fmt ? fmt(v) : nf(v, step % 1 ? 1 : 0)) + (unit ? ' ' + unit : '');
   const go = d => { v = clamp(+(v + d * step).toFixed(3), min, max); show(); onchange(v); }; show();
-  return h('div.stepper', h('span', label), h('button', { onclick: () => go(-1), 'aria-label': label + ' weniger', type: 'button' }, '−'), out, h('button', { onclick: () => go(1), 'aria-label': label + ' mehr', type: 'button' }, '+'));
+  return h('div.stepper', h('span', label), h('div.stepc', h('button', { onclick: () => go(-1), 'aria-label': label + ' weniger', type: 'button' }, '−'), out, h('button', { onclick: () => go(1), 'aria-label': label + ' mehr', type: 'button' }, '+')));
 }
 function Field(placeholder, o = {}) {
   const i = h(o.area ? 'textarea.field' : 'input.field', { placeholder, 'aria-label': o.label || placeholder, type: o.area ? null : o.type || 'text', inputmode: o.num ? 'decimal' : null, value: o.value ?? '', autocomplete: o.auto || 'off', maxlength: o.max, rows: o.area ? 3 : null, min: o.min, max: o.maxv,
