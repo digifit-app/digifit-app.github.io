@@ -5,18 +5,17 @@ const shopHint = n => { const s = Pantry.has(n, Pantry.state()), o = Offers.best
 const familyOffline = () => FamilyList.failed() ? P('Gerade keine Verbindung zum Server. Du kannst weiter abhaken, die anderen sehen es, sobald die Verbindung wieder da ist.', 'amber') : null;
 /** Die gemeinsame Liste. Solange sie offen ist, fragt die App alle drei Sekunden nach Neuem. */
 function FamilyShopping() {
-  const F = FamilyList, M = MealPlans, f = Field('Für alle dazuschreiben', { max: 80, ondone: () => add() }), add = () => { F.add(f.value); f.value = ''; };
+  const F = FamilyList;
   F.watch(3000);
   return [() => {
     const l = F.view(), n = l.filter(x => !x.done).length, o = F.others().map(m => m.name);
     return Panel(h('b.t20', !l.length ? 'Noch nichts auf der Liste' : n ? `Noch ${n} von ${l.length}` : 'Alles erledigt'), l.length ? Bar((l.length - n) / l.length, hue(Hue.food), { h: 8 }) : null, P(o.length ? `Gemeinsam mit ${FamilyRules.names(o)}` : 'Noch ist niemand dabei. Schick deiner Familie den Code.'), familyOffline(), Btn(o.length ? 'Liste verwalten' : 'Familie einladen', () => Nav.open('FAMILIE'), { filled: !o.length }));
-  }, h('div.inrow', f, AddBtn('Eintrag', add)),
-  () => {
-    const l = F.view(), s = F.cur(), who = new Map(s.members.map(m => [m.id, m.name])), from = id => id && id !== s.uid ? who.get(id) : null;
-    const note = x => x.done ? from(x.done_by) ? 'Abgehakt von ' + from(x.done_by) : '' : [from(x.by) ? 'Von ' + from(x.by) : '', shopHint(RecipeText.ingredient(x.name)?.name || x.name)].filter(Boolean).join('\n');
-    return M.CATS.map(([id, name], i) => { const g = l.filter(x => x.cat === id || (i === M.CATS.length - 1 && !M.CATS.some(c => c[0] === x.cat))).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase(), 'de') || (a.id < b.id ? -1 : 1)); return g.length ? Panel(L2(name), h('div', g.map(x => CheckRow(x.name, x.amount, x.done, () => F.check(x), { note: note(x), remove: () => { const back = F.remove([x]); undoable(x.name + ' entfernt', back); } })))) : null; });
-  },
-  () => { const l = F.view().filter(x => x.done); return l.length ? Btn(`Erledigtes entfernen (${l.length})`, () => { const back = F.remove(l); undoable('Erledigtes entfernt', back); }) : null; }];
+  }, ShopAdd('Für alle: Milch, Brot …', t => F.add(t), () => F.view().filter(x => !x.done).map(x => x.name)),
+  ShopShelves(() => {
+    const s = F.cur(), who = new Map(s.members.map(m => [m.id, m.name])), from = id => id && id !== s.uid ? who.get(id) : null;
+    const note = x => x.done ? from(x.done_by) ? 'Abgehakt von ' + from(x.done_by) : '' : [from(x.by) ? 'Von ' + from(x.by) : '', shopHint(Everyday.entry(x.name).name)].filter(Boolean).join('\n');
+    return F.view().map(x => ({ ...x, note: note(x), check: () => F.check(x), remove: () => { const often = MealPlans.often.peek(), back = F.remove([x]); if (!x.done && x.by === s.uid && !x.amount) MealPlans.often(Everyday.unbought(often, x.name)); undoable(x.name + ' entfernt', () => { back(); MealPlans.often(often); }); } }));
+  }, l => Btn(`Erledigtes entfernen (${l.length})`, () => { const back = F.remove(l); undoable('Erledigtes entfernt', back); }))];
 }
 /** Seite „Gemeinsame Liste“: anlegen, einladen, beitreten, wer dabei ist */
 function FamilyPage() {

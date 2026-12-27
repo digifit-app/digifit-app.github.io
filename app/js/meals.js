@@ -48,7 +48,9 @@ const RecipeText = {
 };
 /** Zutaten gelten für `people` Personen, gekocht wird für `serves` */
 const Recipes = {
-  make: o => ({ id: uuid(), steps: '', minutes: 0, kcal: 0, serves: o.people, onList: true, ...o }),
+  make: o => ({ id: uuid(), steps: '', minutes: 0, kcal: 0, protein: 0, carbs: 0, fat: 0, grams: 0, serves: o.people, onList: true, ...o }),
+  /** Aus einem Gericht der KI, mit Nährwerten und Gewicht einer Portion */
+  of: (m, people, onList) => Recipes.make({ title: m.title, people, ingredients: m.ingredients, steps: m.steps, minutes: m.minutes, kcal: m.kcal, protein: m.protein, carbs: m.carbs, fat: m.fat, grams: m.grams, onList }),
   scaled: r => r.serves === r.people ? r.ingredients : r.ingredients.map(i => ({ ...i, amount: i.amount * r.serves / Math.max(1, r.people) })),
 };
 // ------------------------------------------------------------ Wochenplan und Einkaufsliste
@@ -67,6 +69,8 @@ const MealPlans = {
   CATS: [['obst', 'Obst und Gemüse'], ['kuehl', 'Kühlregal'], ['fleisch', 'Fleisch und Fisch'], ['brot', 'Brot'], ['vorrat', 'Nudeln, Reis, Vorrat'], ['tk', 'Tiefkühl'], ['gewuerz', 'Öl, Gewürze, Soßen'], ['sonst', 'Sonstiges']],
   prefs: fileSig('meal-prefs.json', { diet: 'all', allergies: [], likes: [], dislikes: [], people: 1, minutes: 30, meals: ['BREAKFAST', 'LUNCH', 'DINNER'], cheap: false, repeat: false, note: '' }),
   week: fileSig('meal-plan.json', null), shop: fileSig('shopping.json', { checked: [], own: [] }), recipes: fileSig('recipes.json', []),
+  /** Was oft von Hand auf die Liste kommt: [{ name, n, last }], siehe alltag.js */
+  often: fileSig('shop-often.json', []),
   /** Was gerade geplant wird: '' nichts, 'week' die Woche, 'recipe' ein Rezept, sonst „Tag.Mahlzeit“ */
   busy: sig(''), error: sig(''),
   set(o) { this.prefs({ ...this.prefs.peek(), ...o }); },
@@ -120,12 +124,12 @@ const MealPlans = {
   /** Kommt ein Rezept auf die Liste, braucht man seine Zutaten wieder, auch wenn sie schon einmal abgehakt waren */
   uncheck(r) { const n = new Set(r.ingredients.map(i => this.stem(i.name))), s = this.shop.peek(); this.shop({ ...s, checked: s.checked.filter(k => !n.has(this.stem(k.split('|')[0]))) }); },
   /** Rezept aus dem Wochenplan behalten. Auf der Liste stehen die Zutaten dort schon. */
-  keep(m, people) { this.addRecipe(Recipes.make({ title: m.title, people, ingredients: m.ingredients, steps: m.steps, minutes: m.minutes, kcal: m.kcal, onList: false })); },
+  keep(m, people) { this.addRecipe(Recipes.of(m, people, false)); },
   /** Ein einzelnes Rezept nach Wunsch von der KI, mit den eingestellten Vorlieben */
   askRecipe(wish, kind, people, done) {
     return this.run('recipe', async () => {
       const p = this.prefs.peek(), r = await this.ask({ mode: 'swap', day: 0, meal: kind.toLowerCase(), ...this.common({ ...p, people, note: (wish.trim() || p.note).slice(0, 300) }), have: [...new Set(this.recipes.peek().map(x => x.title))].slice(0, 40), pantry: this.items(this.week.peek(), this.recipes.peek()).slice(0, 80).map(i => i.name) });
-      const m = this.meal(r.meal), n = Recipes.make({ title: m.title, people, ingredients: m.ingredients, steps: m.steps, minutes: m.minutes, kcal: m.kcal }); this.addRecipe(n); done?.(n);
+      const m = this.meal(r.meal), n = Recipes.of(m, people, true); this.addRecipe(n); done?.(n);
     });
   },
   // ---- Tagebuch
@@ -138,9 +142,15 @@ const MealPlans = {
     if (old) Food.remove(old); else { const d = this.day(w, m.day), f = 100 / Math.max(1, m.grams), k = mealKind(m.meal); id = uuid(); Food.add({ id, date: Day.isToday(d) ? Date.now() : Day.at(d, { BREAKFAST: 8, LUNCH: 12, DINNER: 19, SNACK: 16 }[k], 0), meal: k, name: m.title, grams: m.grams, kcal100: m.kcal * f, protein100: m.protein * f, carbs100: m.carbs * f, fat100: m.fat * f }); }
     this.week({ ...w, meals: w.meals.map(x => x.day === m.day && x.meal === m.meal ? { ...x, eaten: id } : x) });
   },
+  /** Gericht auf einen anderen Tag legen; steht dort schon eins zur selben Mahlzeit, tauschen beide. Die Einkaufsliste bleibt gleich. */
+  move(m, day) { const w = this.week.peek(); if (!w || m.day === day) return; const is = (x, d) => x.day === d && mealKind(x.meal) === mealKind(m.meal); this.week({ ...w, meals: w.meals.map(x => is(x, m.day) ? { ...x, day } : is(x, day) ? { ...x, day: m.day } : x).sort((a, b) => a.day - b.day || MEAL_KEYS.indexOf(mealKind(a.meal)) - MEAL_KEYS.indexOf(mealKind(b.meal))) }); },
+  /** Eine Portion eines Rezepts ins Tagebuch; liefert den Eintrag */
+  eatRecipe(r, meal) { const p = Everyday.portion(r); Food.addProduct(p, p.grams, meal, Date.now()); return Food.foods.peek().at(-1); },
   /** Im Tagebuch gelöscht zählt nicht mehr als gegessen */
   isEaten: (m, foods) => m.eaten != null && foods.some(f => f.id === m.eaten),
   // ---- Einkaufsliste
+  /** Ist die Woche vorbei, kauft niemand mehr dafür ein */
+  current: (w, today = Day.today()) => w && today <= Day.add(w.start, 6) ? w : null,
   num(v) { const r = Math.round(v * 10) / 10; return r % 1 ? r.toFixed(1).replace('.', ',') : String(r); },
   amount(v, unit) { return v <= 0 ? '' /* ohne Angabe, z. B. Salz */ : unit === 'g' && v >= 1000 ? this.num(v / 1000) + ' kg' : unit === 'ml' && v >= 1000 ? this.num(v / 1000) + ' l' : unit === 'g' || unit === 'ml' ? `${Math.max(1, Math.round(v))} ${unit}` : `${this.num(v)} ${RecipeText.unit(unit, v)}`; },
   /** „Zwiebeln“ und „Zwiebel“ gehören in eine Zeile */
@@ -154,18 +164,22 @@ const MealPlans = {
       return { name: l[0].name.trim(), amount: parts.join(' + '), cat: cat(l[0].cat) >= 0 ? l[0].cat : 'sonst' };
     }).sort((a, b) => cat(a.cat) - cat(b.cat) || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
   },
-  open(w, s, r) { return this.items(w, r).filter(i => !s.checked.includes(this.key(i))).length + s.own.filter(o => !o.done).length; },
+  open(w, s, r) { return this.rows(w, s, r).filter(x => !x.done).length; },
   check(i) { const s = this.shop.peek(), k = this.key(i); this.shop({ ...s, checked: s.checked.includes(k) ? s.checked.filter(x => x !== k) : [...s.checked, k] }); },
   own(f) { const s = this.shop.peek(); this.shop({ ...s, own: f(s.own) }); },
   checkOwn(o) { this.own(l => l.map(x => x.id === o.id ? { ...x, done: !x.done } : x)); },
   addOwn(t) { const s = t.trim().slice(0, 80); if (s) this.own(l => [...l, { id: uuid(), name: s, done: false }]); },
   removeOwn(o) { this.own(l => l.filter(x => x.id !== o.id)); },
-  /** Was noch offen ist, als Text zum Verschicken */
-  shareText(w, s, r) {
-    const l = this.items(w, r).filter(i => !s.checked.includes(this.key(i))), out = ['Einkaufsliste'], own = s.own.filter(o => !o.done);
-    this.CATS.forEach(([id, name]) => { const g = l.filter(i => i.cat === id); if (g.length) out.push('\n' + name, ...g.map(i => `- ${i.name}${i.amount ? ', ' + i.amount : ''}`)); });
-    if (own.length) out.push('\nAußerdem', ...own.map(o => '- ' + o.name)); return out.join('\n');
+  /** Eigene Liste als Zeilen: erst die Zutaten aus Plan und Rezepten, dann von Hand Geschriebenes. item und own sagen, woher die Zeile kommt. */
+  rows(w, s, r) { return [...this.items(this.current(w), r).map(i => ({ id: this.key(i), name: i.name, amount: i.amount, done: s.checked.includes(this.key(i)), cat: i.cat, item: i })), ...s.own.map(o => ({ id: o.id, name: o.name, amount: '', done: o.done, cat: RecipeText.shelf(Everyday.entry(o.name).name), own: o }))]; },
+  /** Getipptes auf die Liste, auch mehreres auf einmal. Doppeltes kommt nicht dazu, Abgehaktes ist wieder offen. Liefert, was passiert ist (alltag.js). */
+  addText(text) {
+    const t = Everyday.take(text, this.rows(this.week.peek(), this.shop.peek(), this.recipes.peek()).map(x => ({ ...x, own: !!x.own })));
+    if (t.add.length || t.open.length) this.own(l => [...l.filter(o => !t.drop.includes(o.id)).map(o => t.open.includes(o.id) ? { ...o, done: false } : o), ...t.add.map(name => ({ id: uuid(), name, done: false }))]);
+    if (t.add.length) this.often(Everyday.bought(this.often.peek(), t.add, Date.now())); return t;
   },
+  /** Was noch offen ist, als Text zum Verschicken, nach Regalen wie auf der Seite */
+  shareText(w, s, r) { return ['Einkaufsliste', ...Everyday.shelves(Everyday.lines(this.rows(w, s, r).filter(x => !x.done))).flatMap(([title, l]) => ['\n' + title, ...l.map(x => `- ${x.name}${x.amount ? ', ' + x.amount : ''}`)])].join('\n'); },
 };
 // ------------------------------------------------------------ Zutaten für die Zentrale
 /** Hochgeladen werden nur Zutat, Menge und Tag, und nur mit eingeschaltetem Schalter. Die Zentrale liest die Zeile mit dem Verknüpfungs-Code. */

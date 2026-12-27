@@ -107,7 +107,7 @@ button.panel{width:100%}.tap:active{opacity:.75}
 [data-design=CYBER] .btn{border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));font-family:var(--disp);font-size:calc(13px*var(--fs));letter-spacing:.5px;background:rgba(var(--accent-rgb),.1)}
 [data-design=CYBER] .btn.filled{background:var(--accent)}[data-design=CYBER] .btn.active{background:rgba(var(--accent-rgb),.28)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}.btns>*,.btns>.dyn>*{flex:1;min-width:min-content;padding-left:6px;padding-right:6px}
-.btns.wrap,.btns.wrap4,.btns.wrap2{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.btns.wrap2{grid-template-columns:1fr 1fr}
+.btns.wrap,.btns.wrap4,.btns.wrap2{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}.btns.wrap2{grid-template-columns:1fr 1fr}.btn.twoline{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.25}.btn.twoline small{font-weight:500;opacity:.8}
 .btns.days>*{padding:0;min-height:42px;font-size:calc(13px*var(--fs))}
 .inrow{display:flex;gap:10px;align-items:center}.inrow .field{flex:1;min-width:0}.inrow .btn{width:auto;flex:none;padding:9px 18px}
 .stack{display:flex;flex-direction:column;gap:10px}
@@ -244,7 +244,7 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 /* Essen: Zeile zum Ändern der Menge, „Zuletzt gegessen“ */
 .foodrow{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:44px;text-align:left}.foodrow .grow{min-width:0;overflow-wrap:anywhere}.amount{flex:none;padding:5px 10px;border-radius:20px;background:var(--fill);white-space:nowrap}
 .spoken{display:flex;align-items:center;gap:8px;min-height:62px}.spoken>button:first-child{flex:1;min-width:0;text-align:left;padding:8px 0}.spoken b,.spoken small{display:block;overflow-wrap:anywhere}.spoken b{font-size:calc(17px*var(--fs));font-weight:600}.addbtn.quiet{background:var(--fill);color:var(--text)}.picklist{max-height:44vh;overflow:auto}
-.recent{display:flex;align-items:center;gap:10px;min-height:56px}.recent>button:first-child{flex:1;min-width:0;text-align:left;padding:6px 0}.recent b,.recent small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent b{font-weight:500}.addbtn.done{background:var(--green);color:#fff}
+.recent{display:flex;align-items:center;gap:10px;min-height:56px}.recent>button:first-child{flex:1;min-width:0;text-align:left;padding:6px 0}.recent b,.recent small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent b{font-weight:500}.addbtn.done{display:grid;padding:0;background:var(--green);color:#fff}
 /* Erster Start und Körperdaten */
 .aim .btns{flex-wrap:wrap}.aim .btn{flex:1 0 auto;width:auto}
 .introbody .panel{text-align:left}.introbody>.dyn{display:flex;flex-direction:column;justify-content:center;gap:16px;flex:1}.introbody .dyn>p{font-size:calc(17px*var(--fs));line-height:1.4}.introbody .dyn>p.dim{font-size:calc(14px*var(--fs))}
