@@ -232,6 +232,7 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 .glist{flex-direction:row;align-items:center;gap:12px;cursor:pointer}.glist>.ic:last-child{color:var(--dim)}.glist b{font-size:calc(16px*var(--fs))}.gintro{font-size:calc(16px*var(--fs));line-height:1.4;margin:0}
 /* Essen: Zeile zum Ändern der Menge, „Zuletzt gegessen“ */
 .foodrow{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:44px;text-align:left}.foodrow .grow{min-width:0;overflow-wrap:anywhere}.amount{flex:none;padding:5px 10px;border-radius:20px;background:var(--fill);white-space:nowrap}
+.spoken{display:flex;align-items:center;gap:8px;min-height:62px}.spoken>button:first-child{flex:1;min-width:0;text-align:left;padding:8px 0}.spoken b,.spoken small{display:block;overflow-wrap:anywhere}.spoken b{font-size:calc(17px*var(--fs));font-weight:600}.addbtn.quiet{background:var(--fill);color:var(--text)}.picklist{max-height:44vh;overflow:auto}
 .recent{display:flex;align-items:center;gap:10px;min-height:56px}.recent>button:first-child{flex:1;min-width:0;text-align:left;padding:6px 0}.recent b,.recent small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent b{font-weight:500}.addbtn.done{background:var(--green);color:#fff}
 /* Erster Start und Körperdaten */
 .aim .btns{flex-wrap:wrap}.aim .btn{flex:1 0 auto;width:auto}

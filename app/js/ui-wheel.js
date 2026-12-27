@@ -2,7 +2,7 @@
 'use strict';
 const AREAS = [
   ['Mein Tag', 'Mein Tag', 'TAGESFORM', 'TAGESFORM', ['WOCHE', 'STATISTIK', 'BERICHT', 'LEVEL']], ['Training', 'Training', 'F_TRAINING', 'TRAINING', ['GPS', 'KIPLAN', 'NACHTRAGEN', 'KRAFT', 'PLAN', 'GERAETE', 'ROUTEN', 'ENTDECKEN']],
-  ['Ernährung', 'Essen', 'ERNAEHRUNG', 'ERNAEHRUNG', ['ESSENSPLAN', 'EINKAUF', 'ANGEBOTE', 'VORRAT', 'ESSEN', 'FOTO_ESSEN', 'WASSER', 'ZIELE']], ['Uhr & Live-Werte', 'Uhr', 'UHR', 'UHR', ['LIVE', 'WAAGEN', 'ANLEITUNG']],
+  ['Ernährung', 'Essen', 'ERNAEHRUNG', 'ERNAEHRUNG', ['ESSENSPLAN', 'EINKAUF', 'ANGEBOTE', 'VORRAT', 'ESSEN', 'ESSEN_SPRACHE', 'FOTO_ESSEN', 'WASSER', 'ZIELE']], ['Uhr & Live-Werte', 'Uhr', 'UHR', 'UHR', ['LIVE', 'WAAGEN', 'ANLEITUNG']],
   ['Wohlbefinden', 'Wohl', 'F_WOHL', 'F_WOHL', ['WERTE', 'BLUTDRUCK', 'STIMMUNG', 'ZYKLUS', 'MEDIS', 'ATMEN', 'BUDDY']], ['Coach', 'Coach', 'COACH', 'COACH', ['KIPLAN', 'FOTO_ESSEN', 'BERICHT']],
   ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'WUSEL']], ['Einstellungen', 'Einstellungen', 'EINSTELLUNGEN', 'EINSTELLUNGEN', ['AUSSEHEN', 'KONTO', 'UMZUG', 'IMPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
 ].map(([title, short, face, open, items], i) => ({ i, title, short, face, open, items, color: DEST[face].color }));
