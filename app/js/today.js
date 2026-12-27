@@ -7,6 +7,8 @@ const TodayRules = {
   LATE: 7,
   /** Bis wann eine geplante Mahlzeit noch vorgeschlagen wird, in der Reihenfolge des Tages */
   UNTIL: [['breakfast', 'Frühstück', 660], ['lunch', 'Mittagessen', 900], ['snack', 'Snack', 1080], ['dinner', 'Abendessen', 1440]],
+  /** Zu welcher Mahlzeit eine Zeile gehört */
+  meal(i) { return this.UNTIL.find(u => i.sub.startsWith(u[1]))?.[0]; },
   clock: m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'),
   when(t, now) { return t <= now ? `Seit ${this.clock(t)} Uhr offen` : `Um ${this.clock(t)} Uhr`; },
   /** „A, B und C“, ab vier Namen „A, B und 2 weitere“ */

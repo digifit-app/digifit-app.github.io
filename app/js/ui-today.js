@@ -14,8 +14,11 @@ const TodayList = {
   },
   /** Alle Medikamente dieser Uhrzeit als genommen eintragen */
   take(i) { const l = Well.meds.peek().filter(m => m.on && m.minutes.includes(i.minute) && !untrack(() => Well.isTaken(m, i.minute))); l.forEach(m => Well.mark(m, i.minute)); undoable(i.title + ': genommen', () => l.forEach(m => { if (untrack(() => Well.isTaken(m, i.minute))) Well.mark(m, i.minute); })); },
-  meal(i) { const w = MealPlans.week.peek(), d = w && MealPlans.todayIndex(w); return d == null ? null : w.meals.find(m => m.day === d && m.title === i.title); },
-  eat(i) { const m = this.meal(i); if (!m) return; MealPlans.toggleEaten(m); undoable(m.title + ' steht im Tagebuch', () => { const x = this.meal(i); if (x) MealPlans.toggleEaten(x); }); },
+  /** Die geplante Mahlzeit ins Tagebuch. Das gleiche Gericht kann am selben Tag zweimal im Plan stehen, deshalb zählt die Mahlzeit. */
+  eat(i) {
+    const M = MealPlans, w = M.week.peek(), d = w && M.todayIndex(w), has = m => M.isEaten(m, Food.foods.peek()), k = TodayRules.meal(i), m = d == null ? null : w.meals.find(m => m.day === d && m.title === i.title && mealKind(m.meal).toLowerCase() === k && !has(m)); if (!m) return;
+    M.toggleEaten(m); undoable(m.title + ' steht im Tagebuch', () => { const x = M.week.peek()?.meals.find(x => x.day === m.day && x.meal === m.meal); if (x && has(x)) M.toggleEaten(x); });
+  },
   open(i) { if (i.kind === 'TRAIN') { const n = Plans.next(); if (n) return openSession(n); } Router.open({ MED: 'MEDIS', BP: 'BLUTDRUCK', TRAIN: 'KIPLAN', MEAL: 'ESSENSPLAN', PANTRY: 'VORRAT' }[i.kind]); },
 };
 setInterval(() => TodayList.clock(Day.minute(Date.now())), 15000); document.addEventListener('visibilitychange', () => TodayList.clock(Day.minute(Date.now())));
