@@ -1,6 +1,6 @@
 /* Erster Start, Körperdaten und Kalorienziel (Android: ui/Start.kt, iPhone: App/Start.swift) */
 'use strict';
-const BODY_PRIVATE = 'Größe, Bewegung und Ziel bleiben in diesem Browser. Alter, Geschlecht und Gewicht verlassen ihn nur, wenn du die Sicherung oder den Coach erlaubst.';
+const BODY_PRIVATE = 'Größe, Bewegung und Ziel bleiben in diesem Browser. Alter, Geschlecht und Gewicht verlassen ihn nur, wenn du die Sicherung oder die KI-Funktionen erlaubst.';
 /** Eingaben, solange sie noch nicht gespeichert sind */
 function BodyDraft() {
   const b = Body.info.peek(), p = profile.peek(), plain = v => v == null ? '' : String(Math.round(v * 10) / 10).replace('.', ','), kg = untrack(() => Food.kg()), known = b.asked || p.age !== 35, before = Food.goals.peek().kcal;
@@ -16,11 +16,11 @@ function BodyDraft() {
 }
 function BodyAbout(d) {
   const R = (l, unit, hint, s, max, digits) => { const f = Field(hint, { num: true, label: `${l} in ${unit}`, value: s.peek(), max, oninput: v => { if (digits && /\D/.test(v)) f.value = v = v.replace(/\D/g, ''); s(v); } }); if (digits) f.inputMode = 'numeric'; return h('label.numrow', h('span', l), f, h('small', unit)); };
-  return Panel(R('Alter', 'Jahre', 'z. B. 42', d.age, 2, true), R('Größe', 'cm', 'z. B. 175', d.cm, 3, true), R('Gewicht', 'kg', 'z. B. 78', d.kg, 5), () => Btns(['Frau', 'Mann', 'Keine Angabe'].map((t, i) => Btn(t, () => d.sex(i), { active: d.sex() === i }))), () => d.problem() ? P(d.problem(), 'amber') : null);
+  return Panel(R('Alter', 'Jahre', 'z. B. 42', d.age, 2, true), R('Größe', 'cm', 'z. B. 175', d.cm, 3, true), R('Gewicht', 'kg', 'z. B. 78', d.kg, 5), () => Segmented(['Frau', 'Mann', 'Keine Angabe'], d.sex(), d.sex), () => d.problem() ? P(d.problem(), 'amber') : null);
 }
 function BodyAim(d) {
   const L = [['Wenig', 'Ich sitze meistens.'], ['Mittel', 'Ich bin oft auf den Beinen oder treibe ab und zu Sport.'], ['Viel', 'Ich arbeite körperlich oder treibe fast jeden Tag Sport.']];
-  return [Panel(L2('Was möchtest du?'), h('div.aim', () => Btns(['Abnehmen', 'Halten', 'Zunehmen'].map((t, i) => Btn(t, () => d.aim(i - 1), { active: d.aim() === i - 1 })))), L2('Wie viel bewegst du dich?'), () => h('div.stack', { role: 'radiogroup', 'aria-label': 'Bewegung' }, L.map(([t, s], i) => { const on = d.activity() === i; return h('button.choice', { class: on ? 'on' : '', role: 'radio', 'aria-checked': String(on), onclick: () => d.activity(i), type: 'button' }, h('span', h('b', t), h('small', s)), h('i', on ? icon('check', 16) : null)); }))),
+  return [Panel(L2('Was möchtest du?'), h('div.aim', () => Segmented(['Abnehmen', 'Halten', 'Zunehmen'], d.aim() > 1 ? -1 : d.aim() + 1, i => d.aim(i - 1))), L2('Wie viel bewegst du dich?'), () => h('div.stack', { role: 'radiogroup', 'aria-label': 'Bewegung' }, L.map(([t, s], i) => { const on = d.activity() === i; return h('button.choice', { class: on ? 'on' : '', role: 'radio', 'aria-checked': String(on), onclick: () => d.activity(i), type: 'button' }, h('span', h('b', t), h('small', s)), h('i', on ? icon('check', 16) : null)); }))),
     () => { const g = d.goal(); return !g ? null : g.kcal == null ? Panel(P('Unter 18 rechnet DigiFit kein Kalorienziel aus, weil dein Körper noch wächst.')) : Panel(L2('Dein Kalorienziel am Tag'), h('b.acc.goalnum', nf(g.kcal) + ' kcal'), g.note === 'LIGHT' ? P('Für deine Größe wiegst du schon wenig. Deshalb rechnet DigiFit hier ohne Abnehmen.', 'amber') : null, P('Das ist ein Richtwert und keine ärztliche Empfehlung. Du kannst ihn jederzeit unter Essen › Ziele einstellen ändern.'), d.own ? Switch(`Mein bisheriges Ziel (${nf(d.before)} kcal) ersetzen`, d.take.peek(), v => d.take(v)) : null); }];
 }
 /** Körperdaten später eintragen oder ändern (aus „Ziele“ und „Training“) */
@@ -36,7 +36,7 @@ function Intro() {
     /* Angaben auch dann behalten, wenn jemand danach überspringt */
     onOff(() => { d.save(); introDone(true); });
     const PG = [
-      () => [h('div.introheart', HeartView({ style: Look.heart.peek() })), T('Willkommen bei DigiFit', 'Puls, Schlaf, Training und Essen an einem Ort, jetzt auch im Browser. Ein paar kurze Fragen, dann passt die App zu dir.')],
+      () => [h('div.introheart', HeartView({ style: Look.heart.peek() })), T('Willkommen bei DigiFit', 'Puls, Schlaf, Training und Essen an einem Ort, jetzt auch im Browser. Ein paar kurze Fragen, dann passt die App zu dir.'), Transfer.can() ? h('button.link', { type: 'button', onclick: () => dialog('Daten zurückholen', () => TransferLoad()) }, 'Daten aus einem anderen Browser holen') : null],
       () => [T('Über dich', 'Damit rechnet DigiFit deine Pulszonen und Kalorien richtig aus. Du kannst Felder leer lassen.'), BodyAbout(d), P(BODY_PRIVATE, 'dim')],
       () => [T('Dein Ziel', d.goal() ? '' : 'Daraus wird dein Kalorienziel für den Tag.'), BodyAim(d)],
       () => [T('So findest du dich zurecht'), Panel(tip('favorite', 'Das Herz unten', 'Bringt dich immer zurück zur Startseite.'), tip('search', 'Die Lupe oben', 'Findet jede Funktion, zum Beispiel „Blutdruck“.'), tip('edit', 'Symbol lange halten', 'So änderst du deine Startseite. Oder tippe oben auf den Stift.'), tip('help', 'Mehr › Anleitungen', 'Zeigt Schritt für Schritt, wie du Geräte und Apps verbindest.'))],

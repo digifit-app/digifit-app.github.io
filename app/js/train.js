@@ -81,7 +81,7 @@ const TrainPlans = {
   // ---- KI (Server-Funktion „coach-training“, nur angemeldet und mit Zustimmung)
   async ask(mode, o) {
     if (!Cloud.me) throw new CloudError('Für den KI-Trainingsplan bitte zuerst unter Mehr › Konto anmelden.');
-    const r = await Cloud.request('/functions/v1/coach-training', 'POST', { mode, prefs: { ...untrack(() => this.prefs()), age: profile.peek().age }, ...o }, { wait: 160e3 }); if (r?.error) throw new CloudError(typeof r.error === 'string' ? r.error : 'Keine Antwort'); return r || {};
+    const r = await Cloud.request('/functions/v1/coach-training', 'POST', { mode, prefs: { ...untrack(() => this.prefs()), age: profile.peek().age }, ...o }); if (r?.error) throw new CloudError(typeof r.error === 'string' ? r.error : 'Keine Antwort'); return r || {};
   },
   /** Löst mit true auf, wenn es geklappt hat. Das Tageslimit zeigt schon ein eigenes Fenster. */
   async run(what, f) { if (this.busy.peek()) return false; this.busy(what); this.error(''); try { await f(); return true; } catch (e) { this.error(!(e instanceof CloudError) ? 'Der Plan ließ sich nicht lesen. Bitte noch einmal versuchen.' : e.code === 429 ? '' : e.message); return false; } finally { this.busy(''); } },
@@ -166,8 +166,8 @@ const TrainRun = {
   weigh(kg) { this.set({ kg }); }, lap(laps) { this.set({ laps }); },
   toggle(now = Date.now()) {
     const s = this.s.peek(), r = Workouts.run.peek(); if (!s || s.finished) return; clearInterval(this.t);
-    if (s.running) { this.tick(now); if (!this.s.peek()?.running) return; this.set({ running: false }); if (r && !r.paused) Workouts.togglePause(); return; }
-    if (!s.started) { if (r || Run.s.peek().running) return toast('Es läuft schon ein Training. Beende es zuerst.'); Workouts.start(s.extra ? 'STRETCH' : TrainPlans.sport(s.session)); Workouts.busy(true); this.set({ started: true }); this.announce(); } else if (r?.paused) Workouts.togglePause();
+    if (s.running) { this.tick(now); if (!this.s.peek()?.running) return; this.set({ running: false }); Workouts.pause(true); return; }
+    if (!s.started) { if (r || Run.s.peek().running) return toast('Es läuft schon ein Training. Beende es zuerst.'); Workouts.start(s.extra ? 'STRETCH' : TrainPlans.sport(s.session)); Workouts.busy(true); this.set({ started: true }); this.announce(); } else Workouts.pause(false);
     this.last = now; this.set({ running: true }); this.t = setInterval(() => this.tick(), 250);
   },
   /** Weiter zum nächsten Schritt, liefert ihn zurück. Ein geschaffter Satz mit Gewicht kommt ins Logbuch. */

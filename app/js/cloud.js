@@ -11,6 +11,8 @@ function german(m) {
   const l = String(m).toLowerCase(), t = [['invalid login', 'E-Mail oder Passwort falsch.'], ['email not confirmed', 'Bitte erst den Link in der Bestätigungs-E-Mail antippen.'], ['already registered', 'Diese E-Mail ist schon registriert. Bitte anmelden.'], ['password should be', 'Das Passwort muss mindestens 6 Zeichen haben.'], ['rate limit', 'Zu viele Versuche. Bitte kurz warten.']].find(x => l.includes(x[0]));
   return t ? t[1] : l.includes('duplicate key') && l.includes('username') ? 'Dieser Benutzername ist schon vergeben.' : m;
 }
+/** Fragen an die KI: brauchen die Zustimmung und haben ein Tageslimit. Essensplan und Prospekt rechnen bis zu zwei Minuten. */
+const isAi = p => p.startsWith('/functions/v1/coach') || p === '/functions/v1/angebote', isSlow = p => ['coach-essen', 'coach-training', 'angebote'].includes(p.split('/').at(-1));
 const Cloud = {
   session: pref('session', null), profile: sig(null), friends: sig([]), status: sig(''), busy: sig(false), lastSync: sig(null), fluselo: sig(null), switched: sig(null), linked: pref('fluseloLinked', false),
   get me() { return this.session.peek()?.userId || null; },
@@ -26,7 +28,7 @@ const Cloud = {
   takeOld(yes) { if (yes) this.setMeta({ ['from_' + this.me]: 0 }); this.switched(null); },
   async request(path, method = 'GET', body = null, o = {}) {
     if (DEMO) throw new CloudError('In der Vorführung gibt es keine Verbindung zum Server.');
-    if (path.startsWith('/functions/v1/coach') && !Consent.ai.peek()) throw new CloudError('Für die KI-Funktionen brauchen wir erst deine Zustimmung.');
+    if (isAi(path) && !Consent.ai.peek()) throw new CloudError('Für die KI-Funktionen brauchen wir erst deine Zustimmung.');
     const auth = o.auth !== false; if (auth) await this.refresh(); const used = this.session.peek()?.access;
     try { return await this.send(path, method, body, o); } catch (e) {
       if (e.code !== 401 || !auth || !this.me || !path.startsWith('/rest')) throw e; await this.refresh(used);
@@ -35,9 +37,9 @@ const Cloud = {
   },
   async send(path, method, body, o = {}) {
     const hd = { apikey: API_KEY, Accept: 'application/json', ...(o.auth !== false && this.me ? { Authorization: 'Bearer ' + this.session.peek().access } : {}), ...o.headers }, pay = method === 'GET' || method === 'DELETE' ? body && JSON.stringify(body) : JSON.stringify(body ?? {}); if (pay) hd['Content-Type'] = 'application/json';
-    let r; try { r = await fetch(API + path, { method, headers: hd, body: pay || undefined, signal: AbortSignal.timeout?.(o.wait || 60000), keepalive: !!o.keep }); } catch { throw new CloudError('Keine Verbindung zum Server. Ist Internet an?'); }
+    let r; try { r = await fetch(API + path, { method, headers: hd, body: pay || undefined, signal: AbortSignal.timeout?.(isSlow(path) ? 160000 : 60000), keepalive: !!o.keep }); } catch { throw new CloudError('Keine Verbindung zum Server. Ist Internet an?'); }
     if (o.blob) return r; const text = await r.text(); let j = null; try { j = text ? JSON.parse(text) : null; } catch { }
-    if (!r.ok) { const m = german(j?.error_description || j?.msg || j?.message || (typeof j?.error === 'string' ? j.error : '') || 'Serverfehler ' + r.status); if (r.status === 429 && path.startsWith('/functions/v1/coach')) Pro.limit(m); throw new CloudError(m, /not found/i.test(m) && path.startsWith('/storage') ? 404 : r.status); } return j;
+    if (!r.ok) { const m = german(j?.error_description || j?.msg || j?.message || (typeof j?.error === 'string' ? j.error : '') || 'Serverfehler ' + r.status); if (r.status === 429 && isAi(path)) Pro.limit(m); throw new CloudError(m, /not found/i.test(m) && path.startsWith('/storage') ? 404 : r.status); } return j;
   },
   rpc(n, b) { return this.request('/rest/v1/rpc/' + n, 'POST', b); },
   refresh(rejected) {
@@ -63,7 +65,7 @@ const Cloud = {
   signOut() { const s = this.session.peek(); if (s) { const o = { auth: false, keep: true, headers: { Authorization: 'Bearer ' + s.access } }; this.request('/rest/v1/live_positions?user_id=eq.' + s.userId, 'DELETE', null, o).catch(() => { }).then(() => this.request('/auth/v1/logout', 'POST', null, o)).catch(() => { }); } this.drop(); this.status('Abgemeldet.'); },
   gone: e => e.code === 404 || /could not find/i.test(e.message),
   async deleteAccount() { if (!this.me) return 'Nicht angemeldet.'; try { await this.rpc('delete_account'); } catch (e) { return this.gone(e) ? 'Das Löschen ist auf dem Server gerade noch nicht freigeschaltet. Bitte versuch es später noch einmal oder schreib uns (Kontakt im Impressum).' : e.message; } this.drop(); this.status('Dein Konto und alle Daten auf dem Server sind gelöscht.'); return null; },
-  async deleteHealth() { const u = this.me; if (!u) return 'Nicht angemeldet.'; try { await this.rpc('delete_health_data'); } catch (e) { return this.gone(e) ? 'Das Löschen ist auf dem Server gerade noch nicht freigeschaltet. Bitte versuch es später noch einmal.' : e.message; } const m = this.meta(); delete m['marks_' + u]; delete m['last_' + u]; Store.save(m, 'p.cloud'); this.lastSync(null); Backup.forget(); return null; },
+  async deleteHealth() { const u = this.me; if (!u) return 'Nicht angemeldet.'; try { await this.rpc('delete_health_data'); } catch (e) { return this.gone(e) ? 'Das Löschen ist auf dem Server gerade noch nicht freigeschaltet. Bitte versuch es später noch einmal.' : e.message; } const m = this.meta(); delete m['marks_' + u]; delete m['last_' + u]; Store.save(m, 'p.cloud'); this.lastSync(null); Backup.forget(); MealShare.stop().catch(() => { }); return null; },
   async loadProfile() { if (!this.me) return; try { const a = await this.request(`/rest/v1/profiles?id=eq.${this.me}&select=id,username,display_name`); if (a?.[0]) this.profile(a[0]); } catch { } },
   async saveProfile(username, name) { const u = username.toLowerCase().trim(); if (!/^[a-z0-9_]{3,20}$/.test(u)) { this.status('Benutzername: 3–20 Zeichen, nur a–z, 0–9 und _.'); return false; } return this.run(async () => { await this.request('/rest/v1/profiles?id=eq.' + this.me, 'PATCH', { username: u, display_name: (name.trim() || u).slice(0, 40) }, { headers: MIN }); await this.loadProfile(); this.status('Profil gespeichert.'); }); },
   // ---- Messwerte hochladen (nur mit Einwilligung)
@@ -103,18 +105,21 @@ const Cloud = {
   // ---- Fluselo (Kennung auf dem Server: wusel)
   async loadFluselo() { if (!this.me) return this.fluselo(null); try { const a = (await this.request('/rest/v1/app_links?app=eq.wusel&revoked_at=is.null&select=created_at,last_used_at&order=created_at.desc&limit=1'))?.[0] || null; this.fluselo(a); this.linked(!!a); } catch { } },
   async connectFluselo() { let t = null; await this.run(async () => { t = await this.rpc('create_app_link', { p_app: 'wusel' }); if (typeof t !== 'string' || !t.startsWith('dfl_')) { t = null; throw new CloudError('Unerwartete Antwort vom Server'); } await this.loadFluselo(); this.status('Code erstellt. Öffne Fluselo oder füge den Code dort ein.'); }); return t; },
-  disconnectFluselo() { return this.run(async () => { await this.rpc('revoke_app_link', { p_app: 'wusel' }); this.fluselo(null); this.linked(false); this.status('Fluselo ist getrennt. Fluselo bekommt keine Werte mehr.'); }); },
+  disconnectFluselo() { return this.run(async () => { await this.rpc('revoke_app_link', { p_app: 'wusel' }); this.fluselo(null); this.linked(false); await MealShare.stop().catch(() => { }); this.status('Fluselo ist getrennt. Fluselo bekommt keine Werte mehr.'); }); },
 };
 /** Einwilligungen (DSGVO Art. 9): freiwillig, nie vorausgewählt, jederzeit widerrufbar, je Konto */
 const Consent = {
-  VERSION: '2026-12-21', health: sig(false), ai: sig(false), asking: sig(null), wait: null,
+  /** Fassung der Texte, geht mit jeder Antwort an den Server. Nennt ein Text neue Daten, bekommt nur er eine neue Fassung, und die KI fragt einmal neu. */
+  V: { health: '2026-12-21', ai: '2026-12-27' }, health: sig(false), ai: sig(false), asking: sig(null), wait: null,
   get m() { return Store.load('p.consent', {}); }, put(o) { Store.save({ ...this.m, ...o }, 'p.consent'); }, k(n) { return n + '_' + (Cloud.me || 'anon'); },
-  reload() { const m = this.m; this.health(!!m[this.k('health')]); this.ai(!!m[this.k('ai')]); this.asking(null); this.wait = null; },
+  /** Zustimmung zu einem älteren KI-Text gilt nicht für den neuen: vergessen, damit need() noch einmal fragt. Ein Widerruf bleibt. */
+  forgetOld() { const m = this.m; if (!m[this.k('ai')] || m[this.k('aiVersion')] === this.V.ai) return;['ai', 'aiAt', 'sent_ai'].forEach(n => delete m[this.k(n)]); Store.save(m, 'p.consent'); },
+  reload() { this.forgetOld(); const m = this.m; this.health(!!m[this.k('health')]); this.ai(!!m[this.k('ai')]); this.asking(null); this.wait = null; },
   asked(n) { return this.m[this.k(n)] != null; },
-  set(n, on) { this[n](on); this.put({ [this.k(n)]: on, [this.k(n + 'At')]: Date.now() }); if (n === 'health' && !on) Social.stopLive(); return this.report(); },
-  async report() { if (!Cloud.me || DEMO) return; for (const n of ['health', 'ai']) { const g = this.m[this.k(n)]; if (g == null) continue; const tag = g + '@' + this.VERSION; if (this.m[this.k('sent_' + n)] === tag) continue; try { await Cloud.rpc('set_consent', { p_kind: n, p_version: this.VERSION, p_granted: g }); this.put({ [this.k('sent_' + n)]: tag }); } catch { } } },
+  set(n, on) { this[n](on); this.put({ [this.k(n)]: on, [this.k(n + 'At')]: Date.now(), [this.k(n + 'Version')]: this.V[n] }); if (n === 'health' && !on) Social.stopLive(); return this.report(); },
+  async report() { if (!Cloud.me || DEMO) return; for (const n of ['health', 'ai']) { const g = this.m[this.k(n)]; if (g == null) continue; const tag = g + '@' + this.V[n]; if (this.m[this.k('sent_' + n)] === tag) continue; try { await Cloud.rpc('set_consent', { p_kind: n, p_version: this.V[n], p_granted: g }); this.put({ [this.k('sent_' + n)]: tag }); } catch { } } },
   /** Stand vom Server holen, der jüngere Eintrag gewinnt */
-  async pull() { if (!Cloud.me || DEMO) return; try { const rows = await Cloud.request('/rest/v1/consents?select=kind,version,granted,at&order=id.desc&limit=20'); for (const n of ['health', 'ai']) { const r = rows.find(x => x.kind === n); if (!r) continue; const at = +new Date(r.at); if (this.m[this.k(n)] !== r.granted && at > (this.m[this.k(n + 'At')] || 0)) { this.put({ [this.k(n)]: r.granted, [this.k(n + 'At')]: at, [this.k('sent_' + n)]: r.granted + '@' + r.version }); this[n](r.granted); if (n === 'health' && !r.granted) Social.stopLive(); } } } catch { } await this.report(); },
+  async pull() { if (!Cloud.me || DEMO) return; try { const rows = await Cloud.request('/rest/v1/consents?select=kind,version,granted,at&order=id.desc&limit=20'); for (const n of ['health', 'ai']) { const r = rows.find(x => x.kind === n); if (!r || (n === 'ai' && r.granted && r.version !== this.V.ai)) continue; const at = +new Date(r.at); if (this.m[this.k(n)] !== r.granted && at > (this.m[this.k(n + 'At')] || 0)) { this.put({ [this.k(n)]: r.granted, [this.k(n + 'At')]: at, [this.k(n + 'Version')]: this.V[n], [this.k('sent_' + n)]: r.granted + '@' + r.version }); this[n](r.granted); if (n === 'health' && !r.granted) Social.stopLive(); } } } catch { } await this.report(); },
   /** Führt then erst nach Zustimmung aus */
   need(n, then, no) { if (this[n].peek()) then(); else { this.wait = [then, no]; this.asking(n); } },
   async answer(yes) { const n = this.asking.peek(), w = this.wait; if (!n) return; this.wait = null; this.asking(null); const p = this.set(n, yes); if (yes) { await p; w?.[0]?.(); } else w?.[1]?.(); },
@@ -144,7 +149,7 @@ const Pro = {
 /** Sicherung der App-Daten im eigenen Ordner. Eigene Datei, damit Handy-Sicherungen unberührt bleiben. */
 const Backup = {
   FILES: ['adventure.json', 'badges.json', 'coach.json', 'fasting.json', 'foods.json', 'goals.json', 'history.json', 'home.json', 'lifts.json', 'live.json', 'plan-ai.json', 'plans.json', 'profile.json', 'records.json', 'water.json', 'weights.json', 'workouts.json', 'xp.json'],
-  PREFS: ['design', 'heart', 'bigText', 'contrast', 'notes', 'voiceCoach', 'recents', 'menuList', 'autoIv', 'feedShare'],
+  PREFS: ['design', 'heart', 'bigText', 'contrast', 'notes', 'voiceCoach', 'recents', 'menuList', 'autoIv', 'feedShare', 'raceMode'],
   busy: sig(false), status: sig(''), last: sig(null), path: () => `/storage/v1/object/backups/${Cloud.me}/digifit-web-backup.json`,
   reload() { this.last(Cloud.me ? Cloud.meta()['backup_' + Cloud.me] || null : null); }, forget() { Cloud.setMeta({ ['backup_' + Cloud.me]: null }); this.last(null); },
   build() { const files = {}, prefs = {}; this.FILES.filter(f => !LOCAL_ONLY.includes(f)).forEach(f => { const v = Store.load(f); if (v !== undefined) files[f] = f === 'xp.json' ? { ...v, log: [] } : v; }); this.PREFS.forEach(p => { const v = Store.load('p.' + p); if (v !== undefined) prefs[p] = v; }); return { version: 1, platform: 'web', created: iso(Date.now()), files, prefs }; },
@@ -157,14 +162,16 @@ const Backup = {
   async restore() { if (!Cloud.me) return this.status('Bitte zuerst anmelden.'); this.busy(true); try { this.apply(await Cloud.request(this.path().replace('/object/', '/object/authenticated/'))); location.reload(); } catch (e) { this.status(e.code === 404 || e.code === 400 ? 'Auf dem Server liegt noch keine Sicherung der Web-Version von diesem Konto.' : 'Wiederherstellen fehlgeschlagen: ' + e.message); } finally { this.busy(false); } },
   toFile() { download(`DigiFit-Sicherung-${Day.key(Date.now())}.json`, JSON.stringify(this.build()), 'application/json'); },
   async fromFile() { const [f] = await pickFiles('.json,application/json'); if (!f) return; try { const n = this.apply(JSON.parse(await f.text())); toast(`${n} Bereiche wiederhergestellt.`); setTimeout(() => location.reload(), 900); } catch { this.status('Diese Datei ist keine Sicherung der DigiFit-Web-Version.'); } },
-  wipe() { Store.names().forEach(n => Store.del(n)); location.reload(); },
+  async wipe() { await Transfer.forgetUndo(); Store.names().forEach(n => Store.del(n)); Store.frozen = true; location.reload(); },
 };
 const Social = {
   METRICS: [['steps', 'Schritte'], ['kcal', 'kcal'], ['distance_m', 'Distanz'], ['workout_minutes', 'Minuten']], shareFeed: pref('feedShare', false), liveShare: pref('liveShare', false),
   ok() { return !DEMO && !!Cloud.me && untrack(() => Pro.active()) && Consent.health.peek(); },
   fmt: (m, v) => m === 'distance_m' ? nf(v / 1000, 1) + ' km' : nf(v) + (m === 'kcal' ? ' kcal' : m === 'workout_minutes' ? ' min' : ''),
   ago(t) { const m = Math.trunc((Date.now() - new Date(t)) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? `vor ${m} min` : m < 1440 ? `vor ${Math.trunc(m / 60)} h` : fDT(t); },
-  async list(f, k = 'user_id') { if (!Cloud.me) return []; try { return ((await f()) || []).filter(x => !Moderation.has(x[k])); } catch { return []; } },
+  /** failed: Der letzte Abruf hat nicht geklappt. Eine leere Liste heißt dann nicht, dass es nichts gibt. */
+  failed: sig(false),
+  async list(f, k = 'user_id') { if (!Cloud.me) return []; try { const l = ((await f()) || []).filter(x => !Moderation.has(x[k])); this.failed(false); return l; } catch { this.failed(true); return []; } },
   feed() { return this.list(() => Cloud.rpc('feed', { lim: 50 })); }, comments(p) { return this.list(() => Cloud.request(`/rest/v1/feed_comments?post_id=eq.${p.id}&select=id,user_id,body,created_at&order=created_at.asc`)); }, liveFriends() { return this.list(() => Cloud.rpc('live_friends', {})); }, challenges() { return this.list(() => Cloud.request('/rest/v1/challenges?select=id,creator,title,metric,starts_at,ends_at&order=ends_at.desc&limit=50'), 'creator'); }, standings(c) { return this.list(() => Cloud.rpc('challenge_standings', { c: c.id })); },
   postToFeed(w) { if (!this.ok() || !this.shareFeed.peek()) return; Cloud.request('/rest/v1/feed_posts?on_conflict=user_id,client_id', 'POST', [{ client_id: `${w.sport.toLowerCase()}-${Math.trunc(w.start / 1000)}`, sport: Sports.ios(w.sport), title: cap1(sport(w.sport).label.toLowerCase()).slice(0, 80), duration_s: workSecs(w), kcal: w.kcal, distance_m: w.meters || null, avg_hr: w.avgHr || null }], { headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' } }).catch(() => { }); },
   async kudos(p) { try { await (p.my_kudos ? Cloud.request(`/rest/v1/feed_kudos?post_id=eq.${p.id}&user_id=eq.${Cloud.me}`, 'DELETE') : Cloud.request('/rest/v1/feed_kudos', 'POST', { post_id: p.id }, { headers: MIN })); } catch (e) { toast(e.message); } },
@@ -176,12 +183,12 @@ const Social = {
   async createChallenge(title, metric, days, friends) { try { const s = Day.today(), id = (await Cloud.request('/rest/v1/challenges', 'POST', { title: title.slice(0, 60), metric, starts_at: iso(s), ends_at: iso(Day.add(s, days)) }, { headers: { Prefer: 'return=representation' } }))?.[0]?.id; if (!id) throw new CloudError('Unerwartete Antwort vom Server'); if (friends.length) await Cloud.request('/rest/v1/challenge_members', 'POST', friends.map(f => ({ challenge_id: id, user_id: f })), { headers: MIN }); return null; } catch (e) { return e.message; } },
   async leave(c) { try { await Cloud.request(c.creator === Cloud.me ? '/rest/v1/challenges?id=eq.' + c.id : `/rest/v1/challenge_members?challenge_id=eq.${c.id}&user_id=eq.${Cloud.me}`, 'DELETE'); } catch (e) { toast(e.message); } },
 };
-/** Kurze Zusammenfassung für den Coach. Stimmung, Zyklus, Medikamente und Blutdruck-Tagebuch sind bewusst nie dabei. */
+/** Kurze Zusammenfassung für den Coach. Stimmung, Zyklus, Medikamente, Blutdruck-Tagebuch, Laborwerte und Blutzucker sind bewusst nie dabei. */
 function coachContext() {
   return untrack(() => {
     const o = ['Alter: ' + profile().age], g = Food.goals(), kg = Food.kg(), hd = Watch.history(), d = Recovery.scores(), t = Day.today(); if (kg) o.push(`Gewicht: ${nf(kg, 1)} kg` + (g.targetKg ? `, Zielgewicht ${nf(g.targetKg, 1)} kg` : '')); o.push(`Kalorienziel: ${Math.trunc(g.kcal)} kcal`);
     if (d.readiness != null) o.push(`Tagesform heute: ${d.readiness}/100`); if (d.sleepScore != null) o.push(`Schlaf-Score letzte Nacht: ${d.sleepScore} (${nf(d.sleepHours, 1)} h)`); o.push(`Schlafschuld 7 Tage: ${nf(d.debt, 1)} h`); if (d.resting) o.push(`Ruhepuls: ${Math.trunc(d.resting)}` + (d.restingBase ? ` (Schnitt ${Math.trunc(d.restingBase)})` : '')); if (d.sick) o.push('Warnzeichen: Ruhepuls deutlich erhöht und HRV/Atmung auffällig');
-    o.push('Letzte 7 Tage:\n' + [6, 5, 4, 3, 2, 1, 0].map(i => { const x = Day.add(t, -i); return `${Day.key(x)}: ${sum(hd.steps.filter(s => Day.same(s.t, x)), s => s.steps)} Schritte, ${nf(sum(hd.sleep.filter(s => s.stage !== 'AWAKE' && Day.same(s.end, x)), s => s.end - s.start) / H, 1)} h Schlaf, ${Math.trunc(Food.totals(x).kcal)} kcal gegessen`; }).join('\n'));
+    o.push('Letzte 7 Tage:\n' + [6, 5, 4, 3, 2, 1, 0].map(i => { const x = Day.add(t, -i); return `${Day.key(x)}: ${sum(hd.steps.filter(s => Day.same(s.t, x)), s => s.steps)} Schritte, ${nf(sum(hd.sleep.filter(s => s.stage !== 'AWAKE' && nightOf(s) === x), s => s.end - s.start) / H, 1)} h Schlaf, ${Math.trunc(Food.totals(x).kcal)} kcal gegessen`; }).join('\n'));
     const w = Workouts.list().filter(x => x.start > t - 14 * DAY); if (w.length) o.push('Trainings letzte 14 Tage: ' + w.map(x => `${Day.key(x.start)} ${sport(x.sport).label} ${durMin(x)} min`).join('; ')); o.push(`Serien: Training ${Badges.streak('WORKOUT')} Tage, Schrittziel ${Badges.streak('STEPS')}, Wasser ${Badges.streak('WATER')}, Schlaf 7h+ ${Badges.streak('SLEEP')}`);
     const p = Plans.active(), n = Plans.next(); if (p) o.push(`Trainingsplan: ${p.name}, ${Math.trunc(Plans.progress(p) * 100)} % erledigt` + (n ? `, nächste Einheit: ${n.title} – ${n.detail}` : '')); const l = Lifts.sets().filter(s => s.date > Date.now() - 14 * DAY); if (l.length) o.push('Krafttraining letzte 14 Tage: ' + [...by(l, s => s.exercise)].map(([e, s]) => `${exercise(e).name}: bestes ${nf(Math.max(...s.map(x => x.kg)), 1)} kg, ${s.length} Sätze`).join('; '));
     return o.join('\n');
