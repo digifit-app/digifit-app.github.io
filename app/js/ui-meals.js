@@ -54,7 +54,7 @@ function ShoppingPage() {
   const M = MealPlans, f = Field('Selbst etwas hinzufügen', { max: 80, ondone: () => add() }), add = () => { M.addOwn(f.value); f.value = ''; };
   const hint = n => { const s = Pantry.has(n, Pantry.state()), o = Offers.best(n, Offers.list()); return [s ? 'Noch im Vorrat' + (s.amount ? ': ' + s.amount : '') : '', o ? Offers.line(o) : ''].filter(Boolean).join('\n'); };
   return [() => {
-    const w = M.week(), s = M.shop(), r = M.recipes(), all = M.items(w, r).length + s.own.length, open = M.open(w, s, r); if (!all) return P('Noch nichts auf der Liste. Plane eine Woche, nimm ein Rezept oder schreib selbst etwas dazu.');
+    const w = M.week(), s = M.shop(), r = M.recipes(), all = M.items(w, r).length + s.own.length, open = M.open(w, s, r); if (!all) return P('Noch nichts auf der Liste. Plane eine Woche, hol dir ein Rezept oder schreib selbst etwas dazu.');
     return Panel(h('b.t20', open ? `Noch ${open} von ${all}` : 'Alles erledigt'), Bar((all - open) / all, hue(Hue.food), { h: 8 }), w ? P(`Wochenplan für ${persons(w.people)}, ${dMonth(w.start)} bis ${dMonth(M.day(w, 6))}. Hake auch ab, was du schon zu Hause hast.`) : null);
   }, h('div.inrow', f, AddBtn('Eintrag', add)),
   () => { const l = M.recipes().filter(r => r.onList); return l.length ? Panel(L2('Rezepte auf der Liste'), h('div', l.map(r => h('div.checkrow', h('span.cr', h('span.grow.crn', r.title), h('span.cra', persons(r.serves))), h('button.x', { type: 'button', 'aria-label': r.title + ' von der Liste nehmen', onclick: () => { M.setRecipe({ ...r, onList: false }); undoable('Von der Liste genommen', () => M.setRecipe(r)); } }, icon('close', 18)))))) : null; },

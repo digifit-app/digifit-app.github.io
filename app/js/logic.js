@@ -82,7 +82,7 @@ const Workouts = {
   list: fileSig('workouts.json', []), run: sig(null), chosen: sig('RUN'), info: sig(''), busy: sig(false), lastBpm: null, lastAt: 0, tick: null, snap: 0,
   init() { const l = this.list.peek(); if (l.length) this.chosen(l.reduce((a, b) => a.start > b.start ? a : b).sport); this.recover(); },
   recover() { const s = Store.load('workout-active.json'); if (!s) return; Store.del('workout-active.json'); const ms = s.now - s.start - (s.pausedMs || 0); if (ms < 60000 || this.list.peek().some(w => w.start === s.start)) return; const v = s.hr.map(x => x.v); this.save(this.make(s.start, s.now, s.sport, s.kcal, v, s.zoneSeconds, s.hr, 0, [], s.pausedMs)); Notes.post('Training gerettet', `${sport(s.sport).label}: ${Math.trunc(ms / 60000)} min. Die Seite war geschlossen, gespeichert ist der letzte Stand.`, 'wrec'); },
-  make: (start, end, sp, kcal, v, zoneSeconds, hr, meters = 0, route = [], pausedMs = 0) => ({ start, end, sport: sp, kcal, avgHr: v.length ? Math.trunc(avg(v)) : 0, maxHr: v.length ? Math.trunc(Math.max(...v)) : 0, zoneSeconds, hr, exported: false, meters, route, pausedSec: Math.trunc(pausedMs / 1000) }),
+  make: (start, end, sp, kcal, v, zoneSeconds, hr, meters = 0, route = [], pausedMs = 0) => ({ start, end, sport: sp, kcal, avgHr: v.length ? Math.trunc(avg(v)) : 0, maxHr: v.length ? Math.trunc(Math.max(...v)) : 0, zoneSeconds, hr, exported: false, meters, route, pausedSec: Math.max(0, Math.trunc(pausedMs / 1000)) }),
   active() { return !!this.run.peek() || this.busy.peek(); },
   onBpm(v) { this.lastBpm = v; this.lastAt = Date.now(); const r = this.run.peek(); if (r && !r.paused && !(r.hr.length && this.lastAt - r.hr.at(-1).t < 5000)) this.run({ ...r, hr: [...r.hr, { t: this.lastAt, v }] }); },
   recent(n = 6) { return [...new Set([...this.list()].sort((a, b) => b.start - a.start).map(w => w.sport).concat(['RUN', 'BIKE', 'WALK', 'GYM', 'HIKE', 'SWIM_POOL']))].slice(0, n); },
@@ -94,7 +94,8 @@ const Workouts = {
   },
   keep() { this.snap = Date.now(); Store.save(this.run.peek(), 'workout-active.json'); },
   /** Pause: Zeit, Kalorien und Pulszonen stehen still */
-  togglePause() { this.step(); const r = this.run.peek(); if (!r) return; this.run({ ...r, paused: !r.paused }); this.keep(); },
+  togglePause() { this.pause(!this.run.peek()?.paused); },
+  pause(on) { this.step(); const r = this.run.peek(); if (!r || r.paused === on) return; this.run({ ...r, paused: on }); this.keep(); },
   secs: r => Math.trunc((r.now - r.start - r.pausedMs) / 1000),
   stop(save = true, fallback) {
     const r = this.run.peek(); if (!r) return; clearInterval(this.tick); this.run(null); Wake.off(); Store.del('workout-active.json');
@@ -121,7 +122,7 @@ const Records = {
     const o = [], top = (m) => [...m].reduce((a, b) => !a || b[1] > a[1] ? b : a, null);
     const st = top([...by(hd.steps, x => Day.start(x.t))].map(([k, l]) => [k, sum(l, x => x.steps)])); if (st) o.push(['Meiste Schritte', nf(st[1]), st[0]]);
     if (live.restingHR.length) { const m = live.restingHR.reduce((a, b) => b.v < a.v ? b : a); o.push(['Tiefster Ruhepuls', Math.trunc(m.v) + ' BPM', m.t]); }
-    const sl = top([...by(hd.sleep.filter(s => s.stage !== 'AWAKE'), s => Day.start(s.end + 6 * H))].map(([k, l]) => [k, sum(l, s => s.end - s.start) / H])); if (sl) o.push(['Längster Schlaf', nf(sl[1], 1) + ' h', sl[0]]);
+    const sl = top([...by(hd.sleep.filter(s => s.stage !== 'AWAKE'), nightOf)].map(([k, l]) => [k, sum(l, s => s.end - s.start) / H])); if (sl) o.push(['Längster Schlaf', nf(sl[1], 1) + ' h', sl[0]]);
     const r = this.run(); if (r.fastestKm) o.push(['Schnellster km', pace(r.fastestKm) + ' min']); if (r.fastest5k) o.push(['Schnellste 5 km', mmss(r.fastest5k) + ' min']); if (r.longestMeters) o.push(['Längste GPS-Strecke', nf(r.longestMeters / 1000, 2) + ' km']); if (r.meters) o.push(['GPS-Kilometer gesamt', nf(r.meters / 1000, 1) + ' km']);
     [...by(Lifts.sets(), s => s.exercise)].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([e, l]) => { const b = l.reduce((x, y) => rm1(y) > rm1(x) ? y : x); o.push([exercise(e).name, `${nf(b.kg, 1)} kg × ${b.reps}`, b.date]); });
     return o;
@@ -181,7 +182,7 @@ const RUN0 = { sport: 'RUN', running: false, paused: false, start: 0, route: [],
 const Run = {
   s: sig(RUN0), voice: pref('voiceCoach', true), watch: null, timer: null, lastTick: 0, splitAt: 0, ivNow: -2, hrAt: 0, snapAt: 0, gap: false, liveAt: 0,
   init() { this.recover(); },
-  recover() { const n = Store.load('run-active.json'); if (!n) return; Store.del('run-active.json'); if (n.elapsed <= 60 || Workouts.list.peek().some(w => w.start === n.start)) return; Workouts.save(Workouts.make(n.start, n.savedAt, n.sport, sport(n.sport).met * profile.peek().weightKg * n.elapsed / 3600, n.hr.map(x => x.v), Prof.zones(n.hr), n.hr, n.meters, n.route)); Records.note(n.meters, n.splits); Notes.post('GPS-Training gerettet', `Die Seite war geschlossen. Gespeichert bis zum letzten Stand: ${nf(n.meters / 1000, 2)} km, ${Math.trunc(n.elapsed / 60)} min.`, 'runrec'); },
+  recover() { const n = Store.load('run-active.json'); if (!n) return; Store.del('run-active.json'); if (n.elapsed <= 60 || Workouts.list.peek().some(w => w.start === n.start)) return; Workouts.save(Workouts.make(n.start, n.savedAt, n.sport, sport(n.sport).met * profile.peek().weightKg * n.elapsed / 3600, n.hr.map(x => x.v), Prof.zones(n.hr), n.hr, n.meters, n.route, n.savedAt - n.start - n.elapsed * 1000)); Records.note(n.meters, n.splits); Notes.post('GPS-Training gerettet', `Die Seite war geschlossen. Gespeichert bis zum letzten Stand: ${nf(n.meters / 1000, 2)} km, ${Math.trunc(n.elapsed / 60)} min.`, 'runrec'); },
   set(o) { this.s({ ...this.s.peek(), ...o }); },
   pace: s => s.meters > 50 ? s.elapsed / (s.meters / 1000) : null, kmh: s => s.elapsed > 0 ? s.meters / s.elapsed * 3.6 : 0,
   kcal: s => sport(s.sport).met * profile.peek().weightKg * s.elapsed / 3600,
@@ -190,9 +191,9 @@ const Run = {
   follow(r, pts) { if (!this.s.peek().running) this.s({ ...RUN0, sport: Sports.from(r.kind) || 'RUN', follow: r, guide: pts }); }, unfollow() { if (!this.s.peek().running) this.set({ follow: null, guide: [] }); },
   begin() {
     const p = this.s.peek(); if (p.running) return; if (!navigator.geolocation && !DEMO) return this.set({ result: 'Dieser Browser kennt keinen Standort.' });
-    const now = Date.now(); this.s({ ...RUN0, sport: p.sport, plan: p.plan, follow: p.follow, guide: p.guide, running: true, start: now, gps: 'Suche GPS-Signal…' });
+    const now = Date.now(); this.s({ ...RUN0, sport: p.sport, plan: p.plan, follow: p.follow, guide: p.guide, running: true, start: now, gps: 'Suche GPS-Signal …' });
     Object.assign(this, { lastTick: now, splitAt: 0, ivNow: -2, hrAt: 0, snapAt: now, gap: false, zoneNow: 0, zoneSince: now, zoneSaid: 0, statusMin: 0 }); Workouts.busy(true); Wake.on();
-    if (DEMO) this.demo(); else this.watch = navigator.geolocation.watchPosition(l => this.onLoc(l), e => { if (e.code === 1) { this.discard(GEO_ERR[1]); } else this.set({ gps: GEO_ERR[e.code] || 'Suche GPS-Signal…' }); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    if (DEMO) this.demo(); else this.watch = navigator.geolocation.watchPosition(l => this.onLoc(l), e => { if (e.code === 1) { this.discard(GEO_ERR[1]); } else this.set({ gps: GEO_ERR[e.code] || 'Suche GPS-Signal …' }); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
     this.timer = setInterval(() => this.tick(), 1000); say(sport(p.sport).label + ' gestartet');
   },
   demo() { let a = 0; const i = setInterval(() => { if (!this.s.peek().running) return clearInterval(i); a += .012; this.onLoc({ timestamp: Date.now(), coords: { latitude: 52.5145 + .0022 * Math.sin(a) + .0006 * Math.sin(3 * a), longitude: 13.3501 + .0062 * Math.cos(a), accuracy: 6, altitude: 38 } }); }, 1000); },
@@ -211,7 +212,7 @@ const Run = {
   coach(b, now) { const z = Math.max(1, Prof.zone(b)); if (z !== this.zoneNow) { this.zoneNow = z; this.zoneSince = now; return; } if (now - this.zoneSince < 20000 || now - this.zoneSaid < 60000 || this.zoneSaid >= this.zoneSince) return; this.zoneSaid = now; say(['Zone 1, ganz locker. Du kannst etwas zulegen.', 'Zone 2, Grundlagenausdauer. Perfektes Tempo für lange Einheiten.', 'Zone 3, Ausdauer. Gut so, gleichmäßig atmen.', 'Zone 4, Schwelle. Das ist hart, halte es nicht zu lange.', 'Zone 5, Maximum. Bitte etwas langsamer werden.'][z - 1]); },
   intervals(n) { const iv = n.plan?.iv; if (!iv?.length) return; let t = 0, i = -1; for (let k = 0; k < iv.length; k++) { if (Math.trunc(n.elapsed) < t + iv[k][1]) { i = k; break; } t += iv[k][1]; } if (i !== this.ivNow) { this.ivNow = i; say(i >= 0 ? `${iv[i][0]}, ${iv[i][1] >= 60 ? Math.trunc(iv[i][1] / 60) + ' Minuten' : iv[i][1] + ' Sekunden'}` : 'Intervalle geschafft. Locker auslaufen.'); } n.iv = i >= 0 ? `${iv[i][0]} · noch ${mmss(t + iv[i][1] - Math.trunc(n.elapsed))} · ${i + 1}/${iv.length}` : 'Intervalle fertig'; },
   onLoc(l) {
-    const s = this.s.peek(), c = l.coords; if (!s.running || s.paused) return; if (!(c.accuracy <= 30)) return this.set({ gps: `GPS ungenau (${Math.round(c.accuracy)} m), warte…` });
+    const s = this.s.peek(), c = l.coords; if (!s.running || s.paused) return; if (!(c.accuracy <= 30)) return this.set({ gps: `GPS ungenau (${Math.round(c.accuracy)} m), warte …` });
     const p = { lat: c.latitude, lon: c.longitude, t: Math.round(l.timestamp), alt: c.altitude ?? null }, prev = s.route.at(-1), gap = this.gap; let m = s.meters;
     if (prev && !gap) { const d = geoDist(prev, p); if (d < 3 && !DEMO) return this.set({ gps: `GPS gut (${Math.round(c.accuracy)} m)` }); m += d; } this.gap = false;
     const n = { ...s, route: [...s.route, p], meters: m, gps: `GPS gut (${Math.round(c.accuracy)} m)` }, km = Math.trunc(m / 1000);
@@ -225,7 +226,7 @@ const Run = {
     if (s.elapsed <= 30) return this.set({ ...o, result: 'Zu kurz, nicht gespeichert.' }); say('Training beendet'); Records.note(s.meters, s.splits); let note = '';
     if (s.plan) { const pl = sum(s.plan.iv || [], x => x[1]); if (s.elapsed >= (pl ? pl * .8 : 600)) Plans.complete(s.plan); else note = '\nPlan-Einheit noch nicht erledigt (zu kurz).'; }
     this.set({ ...o, wasFollow: !!s.follow, result: `Gespeichert: ${nf(s.meters / 1000, 2)} km, ${Math.trunc(s.elapsed / 60)} min, ${Math.trunc(this.kcal(s))} kcal` + note });
-    Workouts.save(Workouts.make(s.start, Date.now(), s.sport, this.kcal(s), s.hr.map(x => x.v), Prof.zones(s.hr), s.hr, s.meters, s.route));
+    Workouts.save(Workouts.make(s.start, Date.now(), s.sport, this.kcal(s), s.hr.map(x => x.v), Prof.zones(s.hr), s.hr, s.meters, s.route, Date.now() - s.start - s.elapsed * 1000));
     if (s.follow) { const a = RouteMath.attempt(s.guide, s.route); if (!a) return this.more('Route nicht vollständig abgefahren, keine Zeit gewertet.'); Routes.addAttempt(s.follow, a[0], a[1], s.hr.length ? avg(s.hr.map(x => x.v)) : null).then(t => t && this.more(t)); }
   },
   more(l) { this.set({ result: this.s.peek().result + '\n' + l }); },
@@ -262,6 +263,8 @@ const Food = {
   addWater(ml, day = Date.now()) { const g = this.goals.peek().waterMl; this.water([...this.water.peek(), { t: this.time(day), v: ml }]); const n = untrack(() => this.ml(day)); if (Day.isToday(day) && n >= g) { Badges.record('WATER'); if (n - ml < g) Notes.once('Wasserziel erreicht 💧', `${Math.trunc(g)} ml heute getrunken.`, 'water'); } },
   undoWater(day) { const l = this.water.peek().filter(w => Day.same(w.t, day)); if (!l.length) return; const x = l.reduce((a, b) => b.t > a.t ? b : a); this.water(this.water.peek().filter(w => w !== x)); },
   addWeight(kg, fat = null, source = 'Manuell') { this.weights([...this.weights.peek(), { id: uuid(), date: Date.now(), kg, fatPercent: fat, source }]); profile({ ...profile.peek(), weightKg: clamp(Math.round(kg), 30, 250) }); },
+  /** Vertippt: letzter Eintrag wieder weg, im Profil gilt das Gewicht davor */
+  undoWeight(before) { this.weights(this.weights.peek().slice(0, -1)); profile({ ...profile.peek(), weightKg: before }); },
   importFoods(l) { const k = f => Math.trunc(f.date / 60000) + f.name, h0 = new Set(this.foods.peek().map(k)), n = l.filter(f => !h0.has(k(f))); if (n.length) this.foods([...this.foods.peek(), ...n].sort((a, b) => a.date - b.date)); return n.length; },
   importWeights(l) { const k = f => Math.trunc(f.date / 60000), s = new Set(this.weights.peek().map(k)), n = l.filter(f => !s.has(k(f)) && s.add(k(f))); if (n.length) this.weights([...this.weights.peek(), ...n].sort((a, b) => a.date - b.date)); return n.length; },
   // Open Food Facts (offen, ohne Konto)
@@ -283,11 +286,11 @@ const Fasting = {
 const LOCAL_ONLY = ['mood.json', 'cycle.json', 'meds.json', 'meds-taken.json', 'bp-diary.json', 'body.json', 'labs.json', 'glucose.json'];
 const Well = {
   moods: fileSig('mood.json', []), cycle: fileSig('cycle.json', []), cycleOn: pref('cycleOn', false), meds: fileSig('meds.json', []), taken: fileSig('meds-taken.json', {}),
-  addMood(mood, energy, note) { this.moods([...this.moods.peek().filter(m => !Day.isToday(m.date)), { id: uuid(), date: Date.now(), mood, energy, note: note.slice(0, 200) }].sort((a, b) => a.date - b.date)); XP.add(5, 'Stimmung eingetragen'); },
+  addMood(mood, energy, note) { const first = !untrack(() => this.today()); this.moods([...this.moods.peek().filter(m => !Day.isToday(m.date)), { id: uuid(), date: Date.now(), mood, energy, note: note.slice(0, 200) }].sort((a, b) => a.date - b.date)); if (first) XP.add(5, 'Stimmung eingetragen'); },
   today() { return this.moods().findLast(m => Day.isToday(m.date)); },
   insights(hd) {
     const m = this.moods(), o = []; if (m.length < 5) return ['Trag ein paar Tage deine Stimmung ein, dann zeigt dir DigiFit Zusammenhänge mit Schlaf und Training.'];
-    const sl = d => sum(hd.sleep.filter(s => s.stage !== 'AWAKE' && Day.same(s.end, d)), s => s.end - s.start) / H, a = (l, k) => avg(l.map(x => x[k])) || 0;
+    const sl = d => sum(hd.sleep.filter(s => s.stage !== 'AWAKE' && nightOf(s) === Day.start(d)), s => s.end - s.start) / H, a = (l, k) => avg(l.map(x => x[k])) || 0;
     const g = m.filter(x => sl(x.date) >= 7), b = m.filter(x => { const v = sl(x.date); return v > 0 && v < 6.5; }); if (g.length >= 2 && b.length >= 2) { const d = a(g, 'energy') - a(b, 'energy'); if (Math.abs(d) >= .4) o.push(`Nach 7+ Stunden Schlaf ist deine Energie im Schnitt ${nf(Math.abs(d), 1)} Punkte ${d > 0 ? 'höher' : 'niedriger'}.`); }
     const w = m.filter(x => Badges.has('WORKOUT', x.date)), n = m.filter(x => !Badges.has('WORKOUT', x.date)); if (w.length >= 2 && n.length >= 2) { const d = a(w, 'mood') - a(n, 'mood'); if (Math.abs(d) >= .4) o.push(`An Trainingstagen ist deine Stimmung im Schnitt ${nf(Math.abs(d), 1)} Punkte ${d > 0 ? 'besser' : 'schlechter'}.`); }
     const l7 = m.slice(-7); if (l7.length >= 5 && a(l7, 'mood') <= 2.2) o.push('Deine Stimmung war die letzten Tage oft niedrig. Wenn das länger anhält, sprich gern mit jemandem, dem du vertraust, oder mit deiner Hausärztin bzw. deinem Hausarzt.');
@@ -318,7 +321,7 @@ const Recovery = {
   sleep(seg, usual) { const a = seg.filter(s => s.stage !== 'AWAKE'), hh = l => sum(l, s => (s.end - s.start) / H); if (!a.length) return null; const t = hh(a); if (t <= 1) return null; let s = Math.min(1, t / 8) * 50 + Math.min(1, hh(a.filter(x => x.stage === 'DEEP' || x.stage === 'REM')) / t / .4) * 25 + Math.max(0, 1 - hh(seg.filter(x => x.stage === 'AWAKE'))) * 15; s += usual != null ? Math.max(0, 1 - Math.abs(this.noon(Math.min(...a.map(x => x.start))) - usual) / 90) * 10 : 7; return [Math.round(s), t]; },
   strain(hr, day, max) { const p = hr.filter(x => Day.same(x.t, day)).sort((a, b) => a.t - b.t); let t = 0; for (let i = 1; i < p.length; i++) { const f = p[i].v / max; t += (f < .5 ? 0 : f < .6 ? 1 : f < .7 ? 2 : f < .8 ? 3 : f < .9 ? 4 : 5) * Math.min(10, (p[i].t - p[i - 1].t) / 60000); } return Math.min(21, 21 * (1 - Math.exp(-t / 220))); },
   compute(hd, live, age) {
-    const today = Day.today(), nights = by(hd.sleep, s => Day.start(s.end + 6 * H)), hh = l => sum(l.filter(s => s.stage !== 'AWAKE'), s => (s.end - s.start) / H);
+    const today = Day.today(), nights = by(hd.sleep, nightOf), hh = l => sum(l.filter(s => s.stage !== 'AWAKE'), s => (s.end - s.start) / H);
     const beds = [...nights].filter(([k]) => k < today && k > today - 14 * DAY).map(([, v]) => v.filter(s => s.stage !== 'AWAKE').map(s => s.start)).filter(l => l.length).map(l => this.noon(Math.min(...l)));
     const sl = nights.has(today) ? this.sleep(nights.get(today), beds.length >= 3 ? avg(beds) : null) : null; let debt = 0; for (let i = 0; i < 7; i++) { const n = nights.get(Day.add(today, -i)); if (n) debt += Math.max(0, 8 - hh(n)); }
     const wakes = [...nights].filter(([k]) => k > today - 8 * DAY).map(([, v]) => Day.minute(Math.max(...v.map(s => s.end)))); let bedtime = null; if (wakes.length) { let m = avg(wakes) - (480 + Math.min(90, debt * 60 / 7) + 15); while (m < 0) m += 1440; bedtime = Day.at(today, Math.trunc(m / 60), Math.trunc(m % 60)); }
@@ -334,12 +337,14 @@ const Recovery = {
   scores() { const hd = Watch.history(), l = Watch.liveLog(), a = profile().age, k = [hd, l, a, Day.today()]; if (!this.ck || k.some((x, i) => x !== this.ck[i])) { this.ck = k; this.c = this.compute(hd, l, a); } return this.c; },
 };
 const Fit = { vo2: (age, r) => r == null || r <= 30 ? null : 15.3 * (220 - age) / r, age: v => Math.round(clamp(20 + (45 - v) / .35, 18, 90)), rating(v, age) { const d = v - (45 - .35 * Math.max(0, age - 20)); return d >= 8 ? 'hervorragend' : d >= 3 ? 'gut' : d >= -3 ? 'durchschnittlich' : 'ausbaufähig'; } };
+/** Zu welchem Tag ein Schlafabschnitt zählt: dem, an dem man aufwacht. Durch die 6 Stunden gehört auch der Schlaf vor Mitternacht dazu. */
+const nightOf = s => Day.start(s.end + 6 * H);
 function lastNight(hd, now = Date.now()) { const c = Day.at(Day.add(now, -1), 18, 0); return hd.sleep.filter(s => s.end > c); }
 function weekly(hd, live) {
   const t = Day.today(), w1 = Day.add(t, -7), w2 = Day.add(t, -14), e = Day.add(t, 1), out = [];
   const per = (l, d, v, a, b) => { const m = {}; l.forEach(x => { const q = d(x); if (q >= a && q < b) m[Day.start(q)] = (m[Day.start(q)] || 0) + v(x); }); return avg(Object.values(m)); };
   const add = (n, a, b, dg, up) => { if (a == null) return; const d = b == null ? null : a - b; out.push({ title: n, now: nf(a, dg), change: d == null ? 'neu' : (d >= 0 ? '+' : '−') + nf(Math.abs(d), dg), good: d == null || up == null || Math.abs(d) <= .01 ? null : (d > 0) === up }); };
-  const st = (a, b) => per(hd.steps, x => x.t, x => x.steps, a, b), sl = (a, b) => per(hd.sleep.filter(s => s.stage !== 'AWAKE'), s => s.end + 6 * H, s => (s.end - s.start) / H, a, b), rg = (l, k, v, a, b) => avg(l.filter(x => x[k] >= a && x[k] < b).map(x => x[v]));
+  const st = (a, b) => per(hd.steps, x => x.t, x => x.steps, a, b), sl = (a, b) => per(hd.sleep.filter(s => s.stage !== 'AWAKE'), nightOf, s => (s.end - s.start) / H, a, b), rg = (l, k, v, a, b) => avg(l.filter(x => x[k] >= a && x[k] < b).map(x => x[v]));
   add('Schritte / Tag', st(w1, e), st(w2, w1), 0, true); add('Schlaf h / Nacht', sl(w1, e), sl(w2, w1), 1, true); add('Ruhepuls', rg(live.restingHR, 't', 'v', w1, e), rg(live.restingHR, 't', 'v', w2, w1), 0, false);
   const kc = a => avg([0, 1, 2, 3, 4, 5, 6].map(i => Food.totals(Day.add(t, -i - a)).kcal).filter(x => x > 0)); add('Gegessen kcal / Tag', kc(0), kc(7), 0, null);
   const tg = Food.goals().targetKg; add('Gewicht kg', rg(Food.weights(), 'date', 'kg', w1, e), rg(Food.weights(), 'date', 'kg', w2, w1), 1, tg == null ? null : !(tg < (Food.kg() || 0)));
@@ -349,7 +354,7 @@ function weekly(hd, live) {
 function insights(hd, live) {
   const out = [], add = (level, area, title, text) => out.push({ level, area, title, text }), today = Day.today(), M = { steps: {}, sleep: {}, deep: {}, awake: {}, bed: {}, rest: {} };
   hd.steps.forEach(b => { const d = Day.start(b.t); M.steps[d] = (M.steps[d] || 0) + b.steps; });
-  hd.sleep.forEach(s => { const n = Day.start(s.end + 6 * H), x = (s.end - s.start) / H, k = s.stage === 'AWAKE' ? 'awake' : 'sleep'; M[k][n] = (M[k][n] || 0) + x; if (s.stage === 'DEEP') M.deep[n] = (M.deep[n] || 0) + x; if (k === 'sleep' && !(M.bed[n] < s.start)) M.bed[n] = s.start; }); live.restingHR.forEach(r => M.rest[Day.start(r.t)] = r.v);
+  hd.sleep.forEach(s => { const n = nightOf(s), x = (s.end - s.start) / H, k = s.stage === 'AWAKE' ? 'awake' : 'sleep'; M[k][n] = (M[k][n] || 0) + x; if (s.stage === 'DEEP') M.deep[n] = (M.deep[n] || 0) + x; if (k === 'sleep' && !(M.bed[n] < s.start)) M.bed[n] = s.start; }); live.restingHR.forEach(r => M.rest[Day.start(r.t)] = r.v);
   const last = (m, n, o = 0) => Array.from({ length: n }, (_, i) => m[Day.add(today, -i - o)]).filter(x => x != null), hm = x => `${Math.trunc(x)}h ${p2(x % 1 * 60)}m`;
   const n7 = last(M.sleep, 7), a = avg(n7);
   if (a != null && n7.length >= 2) {

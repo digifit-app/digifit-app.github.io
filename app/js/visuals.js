@@ -90,10 +90,12 @@ const AskCard = (ic, color, text, onclick) => h('button.panel.askcard', { type: 
 const TRAINING_GOAL = 30;
 /** Die drei Tagesziele für die Herz-Ringe: Schritte, Trainingsminuten und Wasser */
 function heartGoals() {
-  const t = Day.today(), g = Food.goals(), steps = stepsWeek().at(-1), run = Workouts.run(), min = sum(Workouts.list().filter(w => w.start >= t), durMin) + (run ? Math.trunc(Workouts.secs(run) / 60) : 0), ml = Food.ml(Date.now());
+  const t = Day.today(), g = Food.goals(), steps = stepsToday() || 0, run = Workouts.run(), min = sum(Workouts.list().filter(w => w.start >= t), durMin) + (run ? Math.trunc(Workouts.secs(run) / 60) : 0), ml = Food.ml(Date.now());
   return [['Schritte', nf(steps), steps / Math.max(1, g.steps), Hue.steps], ['Training', `${min} / ${TRAINING_GOAL} min`, min / TRAINING_GOAL, Hue.training], ['Trinken', `${nf(ml / 1000, 1)} / ${nf(g.waterMl / 1000, 1)} l`, ml / Math.max(1, g.waterMl), Hue.water]];
 }
 /** Schritte der letzten 7 Tage, heute zuletzt */
 function stepsWeek() { const t = Day.today(), d = by(Watch.history().steps.filter(b => b.t >= Day.add(t, -6)), b => Day.start(b.t)), v = Array.from({ length: 7 }, (_, i) => sum(d.get(Day.add(t, i - 6)) || [], b => b.steps)); v[6] = Math.max(v[6], Watch.live().steps || 0); return v; }
+/** Schritte heute: was die Uhr meldet oder, wenn sie nicht verbunden ist, was der Verlauf schon weiß. null = noch nichts bekannt */
+function stepsToday() { const n = stepsWeek().at(-1); return n || (Watch.live().steps ?? null); }
 /** Farbton oben auf der Seite: jeder Bereich hat seinen eigenen. Grau nimmt die Farbe des Herzens, Gelb wird Orange, weil es auf Schwarz braun wirkt. */
 function pageTint(c) { if (!c) return null; const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255); return Math.max(r, g, b) - Math.min(r, g, b) < .25 ? null : r > .9 && g > .55 ? Hue.steps : c; }

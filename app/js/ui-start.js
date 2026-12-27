@@ -1,6 +1,6 @@
 /* Erster Start, Körperdaten und Kalorienziel (Android: ui/Start.kt, iPhone: App/Start.swift) */
 'use strict';
-const BODY_PRIVATE = 'Größe, Bewegung und Ziel bleiben in diesem Browser. Alter, Geschlecht und Gewicht verlassen ihn nur, wenn du die Sicherung oder den Coach erlaubst.';
+const BODY_PRIVATE = 'Größe, Bewegung und Ziel bleiben in diesem Browser. Alter, Geschlecht und Gewicht verlassen ihn nur, wenn du die Sicherung oder die KI-Funktionen erlaubst.';
 /** Eingaben, solange sie noch nicht gespeichert sind */
 function BodyDraft() {
   const b = Body.info.peek(), p = profile.peek(), plain = v => v == null ? '' : String(Math.round(v * 10) / 10).replace('.', ','), kg = untrack(() => Food.kg()), known = b.asked || p.age !== 35, before = Food.goals.peek().kcal;

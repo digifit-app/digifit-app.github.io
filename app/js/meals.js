@@ -6,8 +6,8 @@ const RecipeText = {
   PLURAL: { Prise: 'Prisen', Dose: 'Dosen', Packung: 'Packungen', Zehe: 'Zehen', Scheibe: 'Scheiben', Glas: 'Gläser', Tasse: 'Tassen' },
   /** Was man nur ganz kaufen kann */
   WHOLE: new Set(['Stück', 'Dose', 'Bund', 'Packung', 'Zehe', 'Scheibe', 'Becher', 'Glas']),
-  HALVES: { '½': .5, '¼': .25, '¾': .75 },
-  LINE: /^(?:ca\.?\s*)?(\d+\s+\d\/\d|\d+\/\d+|\d+(?:[.,]\d+)?(?:\s*[½¼¾])?|[½¼¾])(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*(.*)$/i,
+  HALVES: { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': .125 },
+  LINE: /^(?:ca\.?\s*)?(\d+\s+\d\/\d|\d+\/\d+|\d*\s*[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*(.*)$/i,
   unit(u, v) { return v > 1 ? this.PLURAL[u] || u : u; },
   number(s) {
     const t = s.trim(), half = this.HALVES[t.at(-1)], n = x => { const v = parseFloat(x.trim().replace(',', '.')); return isFinite(v) ? v : 0; };
@@ -107,7 +107,7 @@ const MealPlans = {
   swap(day, kind, kcal = null) {
     return this.run(`${day}.${kind.toLowerCase()}`, async () => {
       const w = this.week.peek(); if (!w) return;
-      const r = await this.ask({ mode: 'swap', day, meal: kind.toLowerCase(), ...(kcal == null ? {} : { target: Math.trunc(kcal) }), ...this.common({ ...this.prefs.peek(), people: w.people }), have: [...new Set(w.meals.map(m => m.title))], pantry: this.items(w).map(i => i.name) });
+      const r = await this.ask({ mode: 'swap', day, meal: kind.toLowerCase(), ...(kcal == null ? {} : { target: Math.trunc(kcal) }), ...this.common({ ...this.prefs.peek(), people: w.people }), have: [...new Set(w.meals.map(m => m.title))], pantry: this.items(w, this.recipes.peek()).map(i => i.name) });
       const m = this.meal(r.meal), now = this.week.peek(); if (now?.start !== w.start) return;
       this.week({ ...now, meals: [...now.meals.filter(x => !(x.day === m.day && x.meal === m.meal)), m].sort((a, b) => a.day - b.day || MEAL_KEYS.indexOf(mealKind(a.meal)) - MEAL_KEYS.indexOf(mealKind(b.meal))) });
     });
