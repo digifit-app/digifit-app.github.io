@@ -127,23 +127,24 @@ const Records = {
     if (live.restingHR.length) { const m = live.restingHR.reduce((a, b) => b.v < a.v ? b : a); o.push(['Tiefster Ruhepuls', Math.trunc(m.v) + ' BPM', m.t]); }
     const sl = top([...by(hd.sleep.filter(s => s.stage !== 'AWAKE'), nightOf)].map(([k, l]) => [k, sum(l, s => s.end - s.start) / H])); if (sl) o.push(['Längster Schlaf', nf(sl[1], 1) + ' h', sl[0]]);
     const r = this.run(); if (r.fastestKm) o.push(['Schnellster km', pace(r.fastestKm) + ' min']); if (r.fastest5k) o.push(['Schnellste 5 km', mmss(r.fastest5k) + ' min']); if (r.longestMeters) o.push(['Längste GPS-Strecke', nf(r.longestMeters / 1000, 2) + ' km']); if (r.meters) o.push(['GPS-Kilometer gesamt', nf(r.meters / 1000, 1) + ' km']);
-    [...by(Lifts.sets(), s => s.exercise)].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([e, l]) => { const b = l.reduce((x, y) => rm1(y) > rm1(x) ? y : x); o.push([exercise(e).name, `${nf(b.kg, 1)} kg × ${b.reps}`, b.date]); });
+    [...by(Lifts.sets(), s => s.exercise)].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([e, l]) => { const k = Lifts.kind(e), v = LiftRules.byReps(k, l) ? s => s.kg > 0 ? -1 : s.reps : rm1, b = l.reduce((x, y) => v(y) > v(x) ? y : x); o.push([exercise(e).name, LiftRules.set(k, b), b.date]); });
     return o;
   },
 };
 // ------------------------------------------------------------ Kraft-Logbuch
-const rm1 = s => s.reps <= 1 ? s.kg : s.kg * (1 + s.reps / 30);
+const rm1 = LiftRules.rm1;
 const Lifts = {
   sets: fileSig('lifts.json', []),
   history(e) { return this.sets().filter(s => s.exercise === e).sort((a, b) => a.date - b.date); },
-  best(e) { const l = this.history(e); return l.length ? Math.max(...l.map(rm1)) : null; },
-  add(e, kg, reps) { const b = this.best(e), s = { id: uuid(), date: Date.now(), exercise: e, kg, reps }; this.sets([...this.sets.peek(), s]); if (b != null && rm1(s) > b + .01) Notes.post('🏆 Neuer Rekord: ' + exercise(e).name, `${nf(kg, 1)} kg × ${reps} (geschätztes Maximum ${nf(rm1(s), 1)} kg)`, 'pr'); Badges.record('WORKOUT'); },
+  best(e) { const l = this.history(e); return l.length ? Math.max(...l.map(rm1)) : null; }, kind: e => LiftRules.kind(e), short(e) { return LiftRules.short(this.kind(e), this.history(e)); }, record(e) { return LiftRules.record(this.kind(e), this.history(e)); },
+  add(e, kg, reps) { const old = untrack(() => this.history(e)), k = this.kind(e), s = { id: uuid(), date: Date.now(), exercise: e, kg, reps }; this.sets([...this.sets.peek(), s]); if (LiftRules.beats(k, old, s)) Notes.post('🏆 Neuer Rekord: ' + exercise(e).name, LiftRules.set(k, s) + (kg > 0 ? ` (geschätztes Maximum ${LiftRules.kg(rm1(s))})` : ''), 'pr'); Badges.record('WORKOUT'); },
   remove(s) { this.sets(this.sets.peek().filter(x => x.id !== s.id)); }, restore(s) { this.sets([...this.sets.peek().filter(x => x.id !== s.id), s].sort((a, b) => a.date - b.date)); },
   today(e) { return this.history(e).filter(s => Day.isToday(s.date)); },
   last(e) { const o = this.history(e).filter(s => !Day.isToday(s.date)); return o.length ? o.filter(s => Day.same(s.date, o.at(-1).date)) : []; },
-  suggestion(e) { const l = this.last(e); if (!l.length) return 'Erstes Mal: wähle ein Gewicht, mit dem du 10 saubere Wiederholungen schaffst.'; const top = Math.max(...l.map(s => s.kg)), a = l.filter(s => s.kg === top); if (a.length >= 2 && a.every(s => s.reps >= 12)) return `Steigern: ${nf(top + 2.5, 1)} kg × 8–10 (letztes Mal ${nf(top, 1)} kg × 12+)`; return `Heute: ${nf(top, 1)} kg, versuche ${Math.min(12, Math.min(...a.map(s => s.reps)) + 1)}+ Wiederholungen pro Satz`; },
+  suggestion(e) { return LiftRules.suggestion(this.kind(e), this.last(e)); },
   recovery() { const m = {}; this.sets().forEach(s => exercise(s.exercise).muscles.split(',').forEach(x => { x = x.trim(); if ((m[x] || 0) < s.date) m[x] = s.date; })); return Object.entries(m).map(([k, t]) => [k, (Date.now() - t) / H]).filter(x => x[1] < 168).sort((a, b) => a[1] - b[1]); },
-  daily(e) { return [...by(this.history(e), s => Day.start(s.date))].sort((a, b) => a[0] - b[0]).map(([, l]) => Math.max(...l.map(rm1))); },
+  /** Bestwert je Tag: Wiederholungen oder Sekunden, wenn es ohne Gewicht zählt, sonst das geschätzte Maximum */
+  daily(e) { const k = this.kind(e), l = this.history(e), r = LiftRules.byReps(k, l); return [...by(r ? l.filter(s => !(s.kg > 0)) : l, s => Day.start(s.date))].sort((a, b) => a[0] - b[0]).map(([, l]) => Math.max(...l.map(s => r ? s.reps : rm1(s)))); },
 };
 // ------------------------------------------------------------ Trainingspläne
 const PLANS = (() => {
@@ -273,7 +274,8 @@ const Food = {
   /** Dasselbe Lebensmittel mit derselben Menge noch einmal eintragen */
   addAgain(f, meal, day) { const e = { ...f, id: uuid(), meal, date: this.time(day) }; this.add(e); return e; },
   setGrams(f, grams) { this.foods(this.foods.peek().map(x => x.id === f.id ? { ...x, grams } : x)); },
-  repeat(meal, day) { untrack(() => this.day(Day.add(day, -1))).filter(f => f.meal === meal).forEach(f => this.add({ ...f, id: uuid(), date: this.time(day) })); },
+  /** Dieselben Einträge an einem anderen Tag noch einmal; liefert, wie sie wieder verschwinden */
+  repeat(items, day) { const n = items.map(f => ({ ...f, id: uuid(), date: this.time(day) })), ids = new Set(n.map(f => f.id)); this.foods([...this.foods.peek(), ...n]); return () => this.foods(this.foods.peek().filter(f => !ids.has(f.id))); },
   remove(f) { this.foods(this.foods.peek().filter(x => x.id !== f.id)); }, restore(f) { this.foods([...this.foods.peek().filter(x => x.id !== f.id), f].sort((a, b) => a.date - b.date)); },
   addWater(ml, day = Date.now()) { const g = this.goals.peek().waterMl; this.water([...this.water.peek(), { t: this.time(day), v: ml }]); const n = untrack(() => this.ml(day)); if (Day.isToday(day) && n >= g) { Badges.record('WATER'); if (n - ml < g) Notes.once('Wasserziel erreicht 💧', `${Math.trunc(g)} ml heute getrunken.`, 'water'); } },
   undoWater(day) { const l = this.water.peek().filter(w => Day.same(w.t, day)); if (!l.length) return; const x = l.reduce((a, b) => b.t > a.t ? b : a); this.water(this.water.peek().filter(w => w !== x)); },
@@ -283,10 +285,9 @@ const Food = {
   importFoods(l) { const k = f => Math.trunc(f.date / 60000) + f.name, h0 = new Set(this.foods.peek().map(k)), n = l.filter(f => !h0.has(k(f))); if (n.length) this.foods([...this.foods.peek(), ...n].sort((a, b) => a.date - b.date)); return n.length; },
   importWeights(l) { const k = f => Math.trunc(f.date / 60000), s = new Set(this.weights.peek().map(k)), n = l.filter(f => !s.has(k(f)) && s.add(k(f))); if (n.length) this.weights([...this.weights.peek(), ...n].sort((a, b) => a.date - b.date)); return n.length; },
   // Open Food Facts (offen, ohne Konto)
-  product(p, code) { const n = p.nutriments || {}, v = k => num(n[k]) || 0; let name = p.product_name_de || p.product_name || ''; if (!name.trim()) return null; if (p.brands) name += ' · ' + String(p.brands).split(',')[0].trim(); return { name, kcal: v('energy-kcal_100g') || v('energy_100g') / 4.184, protein: v('proteins_100g'), carbs: v('carbohydrates_100g'), fat: v('fat_100g'), barcode: code || null }; },
-  async lookup(code) { code = code.replace(/\D/g, ''); if (!code) return null; const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_de,brands,nutriments`); if (r.status === 404) return null; if (!r.ok) throw Error('Datenbank gerade nicht erreichbar.'); const j = await r.json(); return j.product ? this.product(j.product, code) : null; },
-  async search(q) { const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=25&fields=code,product_name,product_name_de,brands,nutriments&lc=de`); if (!r.ok) throw Error('Datenbank gerade nicht erreichbar.'); return ((await r.json()).products || []).map(p => this.product(p, p.code)).filter(Boolean); },
-  basics: [['Apfel', 52, .3, 14, .2], ['Banane', 89, 1.1, 23, .3], ['Haferflocken', 372, 13.5, 59, 7], ['Vollkornbrot', 220, 8, 40, 2], ['Ei (gekocht)', 155, 13, 1.1, 11], ['Hähnchenbrust', 110, 23, 0, 1.5], ['Reis (gekocht)', 130, 2.7, 28, .3], ['Nudeln (gekocht)', 158, 5.8, 31, .9], ['Kartoffeln (gekocht)', 77, 2, 17, .1], ['Magerquark', 67, 12, 4, .2], ['Joghurt 1,5 %', 47, 3.4, 4.7, 1.5], ['Milch 1,5 %', 46, 3.4, 4.8, 1.5], ['Lachs', 208, 20, 0, 13], ['Rinderhack', 250, 26, 0, 17], ['Brokkoli', 34, 2.8, 7, .4], ['Tomate', 18, .9, 3.9, .2], ['Nüsse (gemischt)', 607, 20, 21, 54], ['Käse (Gouda)', 356, 25, 2, 27], ['Olivenöl', 884, 0, 0, 100], ['Proteinshake (Pulver)', 380, 75, 8, 5]].map(([name, kcal, protein, carbs, fat]) => ({ name, kcal, protein, carbs, fat })),
+  product(p, code) { const n = p.nutriments || {}, v = k => num(n[k]) || 0; let name = p.product_name_de || p.product_name || ''; if (!name.trim()) return null; if (p.brands) name += ' · ' + String(p.brands).split(',')[0].trim(); return { name, kcal: v('energy-kcal_100g') || v('energy_100g') / 4.184, protein: v('proteins_100g'), carbs: v('carbohydrates_100g'), fat: v('fat_100g'), barcode: code || null, serving: Everyday.size(p.serving_quantity, 1, 2000), pack: Everyday.size(p.product_quantity, 10, 5000) }; },
+  async lookup(code) { code = code.replace(/\D/g, ''); if (!code) return null; const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_de,brands,nutriments,serving_quantity,product_quantity`); if (r.status === 404) return null; if (!r.ok) throw Error('Datenbank gerade nicht erreichbar.'); const j = await r.json(); return j.product ? this.product(j.product, code) : null; },
+  async search(q) { const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=25&fields=code,product_name,product_name_de,brands,nutriments,serving_quantity,product_quantity&lc=de`); if (!r.ok) throw Error('Datenbank gerade nicht erreichbar.'); return ((await r.json()).products || []).map(p => this.product(p, p.code)).filter(Boolean); },
 };
 const Fasting = {
   s: fileSig('fasting.json', { hours: 16, start: null, log: [] }), plans: [['13:11', 13], ['16:8', 16], ['18:6', 18], ['20:4', 20], ['36 h', 36]],

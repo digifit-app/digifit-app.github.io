@@ -22,7 +22,7 @@ const Tuning = {
   },
   /** Zutaten auf die Einkaufsliste. Was dort schon offen steht, kommt nicht doppelt dazu. */
   shop(n) {
-    const M = MealPlans, s = M.shop.peek(), have = new Set([...s.own.filter(o => !o.done).map(o => o.name.split(',')[0]), ...M.items(M.week.peek(), M.recipes.peek()).filter(i => !s.checked.includes(M.key(i))).map(i => i.name)].map(x => M.stem(x))), l = n.items.filter(i => !have.has(M.stem(i.name)));
+    const M = MealPlans, s = M.shop.peek(), have = new Set([...s.own.filter(o => !o.done).map(o => o.name.split(',')[0]), ...M.items(M.current(M.week.peek()), M.recipes.peek()).filter(i => !s.checked.includes(M.key(i))).map(i => i.name)].map(x => M.stem(x))), l = n.items.filter(i => !have.has(M.stem(i.name)));
     if (!l.length) return toast('Steht schon alles auf der Einkaufsliste'); l.forEach(i => M.addOwn(`${i.name}, ${M.amount(i.amount, i.unit)}`)); undoable('Steht auf der Einkaufsliste', () => M.own(() => s.own));
   },
 };
