@@ -82,11 +82,12 @@ const $ = s => document.querySelector(s);
 
 // ------------------------------------------------------------ Speicher (gleiche Dateinamen wie in der Android-App)
 const Store = {
-  P: 'df:', memory: null, warned: false,
+  /** frozen: gerade wurden Daten eingespielt, bis zum Neuladen schreibt die laufende Seite nichts mehr */
+  P: 'df:', memory: null, warned: false, frozen: false,
   raw(name) { if (this.memory) return this.memory[name] ?? null; try { return localStorage.getItem(this.P + name); } catch { return null; } },
   load(name, def) { const s = this.raw(name); if (s == null) return def; try { return JSON.parse(s); } catch { return def; } },
   save(v, name) {
-    const s = JSON.stringify(v);
+    if (this.frozen) return true; const s = JSON.stringify(v);
     if (this.memory) { this.memory[name] = s; return true; }
     try { localStorage.setItem(this.P + name, s); return true; } catch (e) {
       if (!this.warned) { this.warned = true; setTimeout(() => toast('Der Speicher des Browsers ist voll. Bitte alte Trainings löschen oder sichern.', 6000), 0); }

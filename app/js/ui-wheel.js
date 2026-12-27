@@ -2,9 +2,9 @@
 'use strict';
 const AREAS = [
   ['Mein Tag', 'Mein Tag', 'TAGESFORM', 'TAGESFORM', ['STATISTIK', 'BERICHT', 'LEVEL']], ['Training', 'Training', 'F_TRAINING', 'TRAINING', ['GPS', 'KRAFT', 'PLAN', 'GERAETE', 'ROUTEN']],
-  ['Ernährung', 'Essen', 'ERNAEHRUNG', 'ERNAEHRUNG', ['ESSEN', 'FOTO_ESSEN', 'WASSER', 'ZIELE']], ['Uhr & Live-Werte', 'Uhr', 'UHR', 'UHR', ['LIVE', 'WAAGEN', 'ANLEITUNG']],
-  ['Wohlbefinden', 'Wohl', 'F_WOHL', 'F_WOHL', ['BLUTDRUCK', 'STIMMUNG', 'ZYKLUS', 'MEDIS', 'ATMEN', 'BUDDY']], ['Coach', 'Coach', 'COACH', 'COACH', ['PLAN', 'FOTO_ESSEN', 'BERICHT']],
-  ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'WUSEL']], ['Einstellungen', 'Einstellungen', 'AUSSEHEN', 'F_MEHR', ['AUSSEHEN', 'KONTO', 'IMPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
+  ['Ernährung', 'Essen', 'ERNAEHRUNG', 'ERNAEHRUNG', ['ESSENSPLAN', 'EINKAUF', 'ANGEBOTE', 'VORRAT', 'ESSEN', 'FOTO_ESSEN', 'WASSER', 'ZIELE']], ['Uhr & Live-Werte', 'Uhr', 'UHR', 'UHR', ['LIVE', 'WAAGEN', 'ANLEITUNG']],
+  ['Wohlbefinden', 'Wohl', 'F_WOHL', 'F_WOHL', ['WERTE', 'BLUTDRUCK', 'STIMMUNG', 'ZYKLUS', 'MEDIS', 'ATMEN', 'BUDDY']], ['Coach', 'Coach', 'COACH', 'COACH', ['PLAN', 'FOTO_ESSEN', 'BERICHT']],
+  ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'WUSEL']], ['Einstellungen', 'Einstellungen', 'AUSSEHEN', 'F_MEHR', ['AUSSEHEN', 'KONTO', 'UMZUG', 'IMPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
 ].map(([title, short, face, open, items], i) => ({ i, title, short, face, open, items, color: DEST[face].color }));
 const Menu = { list: pref('menuList', false), pos: 0 };
 const STEP = 36, HUB = 540, RIM = 214, UNDER = 84;

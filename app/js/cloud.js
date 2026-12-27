@@ -11,6 +11,8 @@ function german(m) {
   const l = String(m).toLowerCase(), t = [['invalid login', 'E-Mail oder Passwort falsch.'], ['email not confirmed', 'Bitte erst den Link in der Bestätigungs-E-Mail antippen.'], ['already registered', 'Diese E-Mail ist schon registriert. Bitte anmelden.'], ['password should be', 'Das Passwort muss mindestens 6 Zeichen haben.'], ['rate limit', 'Zu viele Versuche. Bitte kurz warten.']].find(x => l.includes(x[0]));
   return t ? t[1] : l.includes('duplicate key') && l.includes('username') ? 'Dieser Benutzername ist schon vergeben.' : m;
 }
+/** Fragen an die KI: brauchen die Zustimmung und haben ein Tageslimit. Essensplan und Prospekt rechnen bis zu zwei Minuten. */
+const isAi = p => p.startsWith('/functions/v1/coach') || p === '/functions/v1/angebote', isSlow = p => ['coach-essen', 'coach-training', 'angebote'].includes(p.split('/').at(-1));
 const Cloud = {
   session: pref('session', null), profile: sig(null), friends: sig([]), status: sig(''), busy: sig(false), lastSync: sig(null), fluselo: sig(null), switched: sig(null), linked: pref('fluseloLinked', false),
   get me() { return this.session.peek()?.userId || null; },
@@ -26,7 +28,7 @@ const Cloud = {
   takeOld(yes) { if (yes) this.setMeta({ ['from_' + this.me]: 0 }); this.switched(null); },
   async request(path, method = 'GET', body = null, o = {}) {
     if (DEMO) throw new CloudError('In der Vorführung gibt es keine Verbindung zum Server.');
-    if (path.startsWith('/functions/v1/coach') && !Consent.ai.peek()) throw new CloudError('Für die KI-Funktionen brauchen wir erst deine Zustimmung.');
+    if (isAi(path) && !Consent.ai.peek()) throw new CloudError('Für die KI-Funktionen brauchen wir erst deine Zustimmung.');
     const auth = o.auth !== false; if (auth) await this.refresh(); const used = this.session.peek()?.access;
     try { return await this.send(path, method, body, o); } catch (e) {
       if (e.code !== 401 || !auth || !this.me || !path.startsWith('/rest')) throw e; await this.refresh(used);
@@ -35,9 +37,9 @@ const Cloud = {
   },
   async send(path, method, body, o = {}) {
     const hd = { apikey: API_KEY, Accept: 'application/json', ...(o.auth !== false && this.me ? { Authorization: 'Bearer ' + this.session.peek().access } : {}), ...o.headers }, pay = method === 'GET' || method === 'DELETE' ? body && JSON.stringify(body) : JSON.stringify(body ?? {}); if (pay) hd['Content-Type'] = 'application/json';
-    let r; try { r = await fetch(API + path, { method, headers: hd, body: pay || undefined, signal: AbortSignal.timeout?.(60000), keepalive: !!o.keep }); } catch { throw new CloudError('Keine Verbindung zum Server. Ist Internet an?'); }
+    let r; try { r = await fetch(API + path, { method, headers: hd, body: pay || undefined, signal: AbortSignal.timeout?.(isSlow(path) ? 160000 : 60000), keepalive: !!o.keep }); } catch { throw new CloudError('Keine Verbindung zum Server. Ist Internet an?'); }
     if (o.blob) return r; const text = await r.text(); let j = null; try { j = text ? JSON.parse(text) : null; } catch { }
-    if (!r.ok) { const m = german(j?.error_description || j?.msg || j?.message || (typeof j?.error === 'string' ? j.error : '') || 'Serverfehler ' + r.status); if (r.status === 429 && path.startsWith('/functions/v1/coach')) Pro.limit(m); throw new CloudError(m, /not found/i.test(m) && path.startsWith('/storage') ? 404 : r.status); } return j;
+    if (!r.ok) { const m = german(j?.error_description || j?.msg || j?.message || (typeof j?.error === 'string' ? j.error : '') || 'Serverfehler ' + r.status); if (r.status === 429 && isAi(path)) Pro.limit(m); throw new CloudError(m, /not found/i.test(m) && path.startsWith('/storage') ? 404 : r.status); } return j;
   },
   rpc(n, b) { return this.request('/rest/v1/rpc/' + n, 'POST', b); },
   refresh(rejected) {
@@ -63,7 +65,7 @@ const Cloud = {
   signOut() { const s = this.session.peek(); if (s) { const o = { auth: false, keep: true, headers: { Authorization: 'Bearer ' + s.access } }; this.request('/rest/v1/live_positions?user_id=eq.' + s.userId, 'DELETE', null, o).catch(() => { }).then(() => this.request('/auth/v1/logout', 'POST', null, o)).catch(() => { }); } this.drop(); this.status('Abgemeldet.'); },
   gone: e => e.code === 404 || /could not find/i.test(e.message),
   async deleteAccount() { if (!this.me) return 'Nicht angemeldet.'; try { await this.rpc('delete_account'); } catch (e) { return this.gone(e) ? 'Das Löschen ist auf dem Server gerade noch nicht freigeschaltet. Bitte versuch es später noch einmal oder schreib uns (Kontakt im Impressum).' : e.message; } this.drop(); this.status('Dein Konto und alle Daten auf dem Server sind gelöscht.'); return null; },
-  async deleteHealth() { const u = this.me; if (!u) return 'Nicht angemeldet.'; try { await this.rpc('delete_health_data'); } catch (e) { return this.gone(e) ? 'Das Löschen ist auf dem Server gerade noch nicht freigeschaltet. Bitte versuch es später noch einmal.' : e.message; } const m = this.meta(); delete m['marks_' + u]; delete m['last_' + u]; Store.save(m, 'p.cloud'); this.lastSync(null); Backup.forget(); return null; },
+  async deleteHealth() { const u = this.me; if (!u) return 'Nicht angemeldet.'; try { await this.rpc('delete_health_data'); } catch (e) { return this.gone(e) ? 'Das Löschen ist auf dem Server gerade noch nicht freigeschaltet. Bitte versuch es später noch einmal.' : e.message; } const m = this.meta(); delete m['marks_' + u]; delete m['last_' + u]; Store.save(m, 'p.cloud'); this.lastSync(null); Backup.forget(); MealShare.stop().catch(() => { }); return null; },
   async loadProfile() { if (!this.me) return; try { const a = await this.request(`/rest/v1/profiles?id=eq.${this.me}&select=id,username,display_name`); if (a?.[0]) this.profile(a[0]); } catch { } },
   async saveProfile(username, name) { const u = username.toLowerCase().trim(); if (!/^[a-z0-9_]{3,20}$/.test(u)) { this.status('Benutzername: 3–20 Zeichen, nur a–z, 0–9 und _.'); return false; } return this.run(async () => { await this.request('/rest/v1/profiles?id=eq.' + this.me, 'PATCH', { username: u, display_name: (name.trim() || u).slice(0, 40) }, { headers: MIN }); await this.loadProfile(); this.status('Profil gespeichert.'); }); },
   // ---- Messwerte hochladen (nur mit Einwilligung)
@@ -108,14 +110,17 @@ const Cloud = {
 };
 /** Einwilligungen (DSGVO Art. 9): freiwillig, nie vorausgewählt, jederzeit widerrufbar, je Konto */
 const Consent = {
-  VERSION: '2026-12-21', health: sig(false), ai: sig(false), asking: sig(null), wait: null,
+  /** Fassung der Texte, geht mit jeder Antwort an den Server. Nennt ein Text neue Daten, bekommt nur er eine neue Fassung, und die KI fragt einmal neu. */
+  V: { health: '2026-12-21', ai: '2026-12-27' }, health: sig(false), ai: sig(false), asking: sig(null), wait: null,
   get m() { return Store.load('p.consent', {}); }, put(o) { Store.save({ ...this.m, ...o }, 'p.consent'); }, k(n) { return n + '_' + (Cloud.me || 'anon'); },
-  reload() { const m = this.m; this.health(!!m[this.k('health')]); this.ai(!!m[this.k('ai')]); this.asking(null); this.wait = null; },
+  /** Zustimmung zu einem älteren KI-Text gilt nicht für den neuen: vergessen, damit need() noch einmal fragt. Ein Widerruf bleibt. */
+  forgetOld() { const m = this.m; if (!m[this.k('ai')] || m[this.k('aiVersion')] === this.V.ai) return;['ai', 'aiAt', 'sent_ai'].forEach(n => delete m[this.k(n)]); Store.save(m, 'p.consent'); },
+  reload() { this.forgetOld(); const m = this.m; this.health(!!m[this.k('health')]); this.ai(!!m[this.k('ai')]); this.asking(null); this.wait = null; },
   asked(n) { return this.m[this.k(n)] != null; },
-  set(n, on) { this[n](on); this.put({ [this.k(n)]: on, [this.k(n + 'At')]: Date.now() }); if (n === 'health' && !on) Social.stopLive(); return this.report(); },
-  async report() { if (!Cloud.me || DEMO) return; for (const n of ['health', 'ai']) { const g = this.m[this.k(n)]; if (g == null) continue; const tag = g + '@' + this.VERSION; if (this.m[this.k('sent_' + n)] === tag) continue; try { await Cloud.rpc('set_consent', { p_kind: n, p_version: this.VERSION, p_granted: g }); this.put({ [this.k('sent_' + n)]: tag }); } catch { } } },
+  set(n, on) { this[n](on); this.put({ [this.k(n)]: on, [this.k(n + 'At')]: Date.now(), [this.k(n + 'Version')]: this.V[n] }); if (n === 'health' && !on) Social.stopLive(); return this.report(); },
+  async report() { if (!Cloud.me || DEMO) return; for (const n of ['health', 'ai']) { const g = this.m[this.k(n)]; if (g == null) continue; const tag = g + '@' + this.V[n]; if (this.m[this.k('sent_' + n)] === tag) continue; try { await Cloud.rpc('set_consent', { p_kind: n, p_version: this.V[n], p_granted: g }); this.put({ [this.k('sent_' + n)]: tag }); } catch { } } },
   /** Stand vom Server holen, der jüngere Eintrag gewinnt */
-  async pull() { if (!Cloud.me || DEMO) return; try { const rows = await Cloud.request('/rest/v1/consents?select=kind,version,granted,at&order=id.desc&limit=20'); for (const n of ['health', 'ai']) { const r = rows.find(x => x.kind === n); if (!r) continue; const at = +new Date(r.at); if (this.m[this.k(n)] !== r.granted && at > (this.m[this.k(n + 'At')] || 0)) { this.put({ [this.k(n)]: r.granted, [this.k(n + 'At')]: at, [this.k('sent_' + n)]: r.granted + '@' + r.version }); this[n](r.granted); if (n === 'health' && !r.granted) Social.stopLive(); } } } catch { } await this.report(); },
+  async pull() { if (!Cloud.me || DEMO) return; try { const rows = await Cloud.request('/rest/v1/consents?select=kind,version,granted,at&order=id.desc&limit=20'); for (const n of ['health', 'ai']) { const r = rows.find(x => x.kind === n); if (!r || (n === 'ai' && r.granted && r.version !== this.V.ai)) continue; const at = +new Date(r.at); if (this.m[this.k(n)] !== r.granted && at > (this.m[this.k(n + 'At')] || 0)) { this.put({ [this.k(n)]: r.granted, [this.k(n + 'At')]: at, [this.k(n + 'Version')]: this.V[n], [this.k('sent_' + n)]: r.granted + '@' + r.version }); this[n](r.granted); if (n === 'health' && !r.granted) Social.stopLive(); } } } catch { } await this.report(); },
   /** Führt then erst nach Zustimmung aus */
   need(n, then, no) { if (this[n].peek()) then(); else { this.wait = [then, no]; this.asking(n); } },
   async answer(yes) { const n = this.asking.peek(), w = this.wait; if (!n) return; this.wait = null; this.asking(null); const p = this.set(n, yes); if (yes) { await p; w?.[0]?.(); } else w?.[1]?.(); },
@@ -158,7 +163,7 @@ const Backup = {
   async restore() { if (!Cloud.me) return this.status('Bitte zuerst anmelden.'); this.busy(true); try { this.apply(await Cloud.request(this.path().replace('/object/', '/object/authenticated/'))); location.reload(); } catch (e) { this.status(e.code === 404 || e.code === 400 ? 'Auf dem Server liegt noch keine Sicherung der Web-Version von diesem Konto.' : 'Wiederherstellen fehlgeschlagen: ' + e.message); } finally { this.busy(false); } },
   toFile() { download(`DigiFit-Sicherung-${Day.key(Date.now())}.json`, JSON.stringify(this.build()), 'application/json'); },
   async fromFile() { const [f] = await pickFiles('.json,application/json'); if (!f) return; try { const n = this.apply(JSON.parse(await f.text())); toast(`${n} Bereiche wiederhergestellt.`); setTimeout(() => location.reload(), 900); } catch { this.status('Diese Datei ist keine Sicherung der DigiFit-Web-Version.'); } },
-  wipe() { Store.names().forEach(n => Store.del(n)); location.reload(); },
+  async wipe() { await Transfer.forgetUndo(); Store.names().forEach(n => Store.del(n)); Store.frozen = true; location.reload(); },
 };
 const Social = {
   METRICS: [['steps', 'Schritte'], ['kcal', 'kcal'], ['distance_m', 'Distanz'], ['workout_minutes', 'Minuten']], shareFeed: pref('feedShare', false), liveShare: pref('liveShare', false),

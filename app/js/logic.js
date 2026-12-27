@@ -280,7 +280,7 @@ const Fasting = {
 };
 
 // ------------------------------------------------------------ Wohlbefinden (bleibt immer nur auf diesem Gerät)
-const LOCAL_ONLY = ['mood.json', 'cycle.json', 'meds.json', 'meds-taken.json', 'bp-diary.json', 'body.json'];
+const LOCAL_ONLY = ['mood.json', 'cycle.json', 'meds.json', 'meds-taken.json', 'bp-diary.json', 'body.json', 'labs.json', 'glucose.json'];
 const Well = {
   moods: fileSig('mood.json', []), cycle: fileSig('cycle.json', []), cycleOn: pref('cycleOn', false), meds: fileSig('meds.json', []), taken: fileSig('meds-taken.json', {}),
   addMood(mood, energy, note) { this.moods([...this.moods.peek().filter(m => !Day.isToday(m.date)), { id: uuid(), date: Date.now(), mood, energy, note: note.slice(0, 200) }].sort((a, b) => a.date - b.date)); XP.add(5, 'Stimmung eingetragen'); },

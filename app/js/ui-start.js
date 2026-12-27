@@ -36,7 +36,7 @@ function Intro() {
     /* Angaben auch dann behalten, wenn jemand danach überspringt */
     onOff(() => { d.save(); introDone(true); });
     const PG = [
-      () => [h('div.introheart', HeartView({ style: Look.heart.peek() })), T('Willkommen bei DigiFit', 'Puls, Schlaf, Training und Essen an einem Ort, jetzt auch im Browser. Ein paar kurze Fragen, dann passt die App zu dir.')],
+      () => [h('div.introheart', HeartView({ style: Look.heart.peek() })), T('Willkommen bei DigiFit', 'Puls, Schlaf, Training und Essen an einem Ort, jetzt auch im Browser. Ein paar kurze Fragen, dann passt die App zu dir.'), Transfer.can() ? h('button.link', { type: 'button', onclick: () => dialog('Daten zurückholen', () => TransferLoad()) }, 'Daten aus einem anderen Browser holen') : null],
       () => [T('Über dich', 'Damit rechnet DigiFit deine Pulszonen und Kalorien richtig aus. Du kannst Felder leer lassen.'), BodyAbout(d), P(BODY_PRIVATE, 'dim')],
       () => [T('Dein Ziel', d.goal() ? '' : 'Daraus wird dein Kalorienziel für den Tag.'), BodyAim(d)],
       () => [T('So findest du dich zurecht'), Panel(tip('favorite', 'Das Herz unten', 'Bringt dich immer zurück zur Startseite.'), tip('search', 'Die Lupe oben', 'Findet jede Funktion, zum Beispiel „Blutdruck“.'), tip('edit', 'Symbol lange halten', 'So änderst du deine Startseite. Oder tippe oben auf den Stift.'), tip('help', 'Mehr › Anleitungen', 'Zeigt Schritt für Schritt, wie du Geräte und Apps verbindest.'))],
