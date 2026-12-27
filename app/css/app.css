@@ -385,3 +385,6 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 .dlg:focus-visible{outline:none}
 .intro .ohead{min-height:44px}.introbody .link{align-self:center}
 .chat{-webkit-mask:linear-gradient(#000 calc(100% - 18px),transparent);mask:linear-gradient(#000 calc(100% - 18px),transparent)}
+/* Ergebnisse von „Was tut mir gut?“ und Allergie-Hinweis: Zeichen links, Text rechts */
+.goodrow{display:flex;gap:10px;align-items:flex-start}.goodrow>svg{flex:none;margin-top:2px}.goodrow.down>svg{transform:rotate(180deg)}.goodrow>div{flex:1;min-width:0}
+.textlink{align-self:flex-start;min-height:44px;color:var(--accent);font-weight:600;font-size:calc(15px*var(--fs));text-align:left}

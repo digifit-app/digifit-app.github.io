@@ -128,6 +128,7 @@ const SETTINGS = [
       setSwitch('Günstig einkaufen', 'sparen preis', setField(MealPlans.prefs, 'cheap')),
       setSwitch('Vorkochen für zwei Tage', 'meal prep reste', setField(MealPlans.prefs, 'repeat')),
       setSwitch('Nach hartem Training mehr essen', 'sport kalorien eiweiß kohlenhydrate snack verbrauch', setField(Tuning.s, 'food'), { hint: 'Erhöht das Kalorienziel für diesen Tag und schlägt dir etwas Passendes vor.' }),
+      setSwitch('Kalorienziel jede Woche prüfen', 'kcal anpassen gewicht abnehmen verbrauch vorschlag', setField(KcalGoal.s, 'on'), { hint: 'Rechnet aus Essen und Gewicht nach und schlägt dir ein neues Ziel vor. Geändert wird nur, was du annimmst.' }),
     ]],
     ['Einkaufen', [
       setPage('Postleitzahl und Märkte', 'plz supermarkt angebote prospekt rewe edeka lidl aldi', 'ANGEBOTE', () => { const p = Offers.prefs(); return p.plz ? `${p.plz}, ${count(p.markets.length, 'kein Markt', '1 Markt', 'Märkte')}` : ''; }),
