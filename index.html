@@ -13,6 +13,7 @@
   --blur:blur(22px) saturate(160%);
 }
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:17px/1.5 Rajdhani,system-ui,sans-serif;overflow-x:clip}
 /* farbige Lichtflecken hinter dem Glas */
@@ -26,12 +27,13 @@ body{background:var(--bg);color:var(--ink);font:17px/1.5 Rajdhani,system-ui,sans
 .glass{background:linear-gradient(145deg,var(--glass2),var(--glass));border:1px solid var(--edge);border-radius:22px;
   backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
 h1,h2,h3{font-family:Orbitron,sans-serif;letter-spacing:.5px;margin:0;line-height:1.1}
-h1{font-size:clamp(26px,4vw,38px)} h2{font-size:22px} h3{font-size:15px;color:var(--dim);font-family:Rajdhani,sans-serif;font-weight:600;letter-spacing:0}
+h1{font-size:clamp(26px,4vw,38px)} h2{font-size:22px} h3{font-size:15px;color:var(--dim);font-family:Rajdhani,sans-serif;font-weight:600;letter-spacing:0;line-height:1.35;margin-top:4px}
 a{color:var(--cyan)}
-td,.mono{overflow-wrap:anywhere}
+/* Nur lange Kennungen dürfen mitten im Wort umbrechen, sonst werden Spalten schmaler als ihre Wörter („Kündi gung“, „27.12.2 6“) */
+.mono,.snap{overflow-wrap:anywhere} td{overflow-wrap:break-word}
 .mono{font-family:'JetBrains Mono',monospace;font-size:13px}
 .dim{color:var(--dim)}
-button,.btn{font:600 16px Rajdhani,sans-serif;color:var(--ink);min-height:44px;padding:0 16px;border-radius:14px;cursor:pointer;
+button,.btn{white-space:nowrap;font:600 16px Rajdhani,sans-serif;color:var(--ink);min-height:44px;padding:0 16px;border-radius:14px;cursor:pointer;
   border:1px solid var(--edge2);background:rgba(41,217,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .2s}
 button:hover{background:rgba(41,217,255,.26)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
@@ -52,13 +54,15 @@ label{display:block;font-weight:600;color:var(--dim);margin:12px 0 4px}
 
 /* Layout */
 #app{display:none;max-width:1280px;margin:0 auto;padding:18px 18px 60px}
-@media(max-width:700px){header.bar{position:static}nav{flex-wrap:nowrap;overflow-x:auto;width:100%;order:3}nav button{flex:none}}
 header.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;position:sticky;top:12px;z-index:5}
 header .brand{font-size:20px;margin-right:auto}
-nav{display:flex;gap:6px;flex-wrap:wrap}
+nav{display:flex;gap:6px;flex-wrap:wrap;position:relative}
 nav button{background:transparent;border-color:transparent}
 nav button[aria-current=true]{background:rgba(41,217,255,.2);border-color:var(--edge2);box-shadow:0 0 18px rgba(41,217,255,.25)}
 .who{display:flex;align-items:center;gap:10px}
+#me{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:900px){header.bar{position:static}nav{flex-wrap:nowrap;overflow-x:auto;width:100%;order:3;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{flex:none}.who{max-width:100%}}
+@media(max-width:600px){.who{width:100%;order:2}#me{flex:1}}
 section.view{display:none;margin-top:22px}
 section.view.on{display:block}
 .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px}
@@ -80,7 +84,7 @@ table{width:100%;border-collapse:collapse}
 th{text-align:left;font-weight:600;color:var(--dim);font-size:14px;padding:10px 10px;border-bottom:1px solid var(--edge)}
 td{padding:10px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
 tr:hover td{background:rgba(255,255,255,.035)}
-.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:700;border:1px solid}
+.tag{display:inline-block;white-space:nowrap;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:700;border:1px solid}
 .tag.g{color:var(--green);border-color:rgba(61,255,162,.4)} .tag.r{color:var(--red);border-color:rgba(255,77,106,.5)}
 .tag.a{color:var(--amber);border-color:rgba(255,178,61,.45)} .tag.c{color:var(--cyan);border-color:var(--edge2)}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
@@ -150,7 +154,9 @@ tr:hover td{background:rgba(255,255,255,.035)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.3s;z-index:30;padding:12px 20px;font-weight:600}
 .toast.on{opacity:1;transform:translateX(-50%)}
 code.link{display:block;word-break:break-all;padding:10px;border-radius:12px;background:rgba(0,0,0,.35);margin-top:10px;font-size:12px}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--edge)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--dim)}.stack td:empty{display:none}}
+/* Schmale Bildschirme und Tablets: jede Zeile wird ein Block, davor der Name der Spalte */
+@media(max-width:1000px){.stack{font-size:15px}.stack thead{display:none}.stack tr{display:grid;gap:4px 24px;padding-block:12px;border-bottom:1px solid var(--edge)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:130px}.stack td::before{content:attr(data-l);float:inline-start;width:124px;margin-inline-start:-130px;color:var(--dim);font:500 15px/1.5 Rajdhani,sans-serif}.stack td:empty{display:none}.stack td.empty{padding:20px 0;grid-column:1/-1}.stack td.empty::before{content:none}}
+@media(min-width:640px) and (max-width:1000px){.stack tr{grid-template-columns:1fr 1fr}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -314,7 +320,7 @@ code.link{display:block;word-break:break-all;padding:10px;border-radius:12px;bac
     <div>
       <div class="glass card" style="margin-top:0">
         <h2>So sieht DigiFit aus</h2>
-        <p class="dim">Links läuft die echte Web-Version der App im Demo-Modus mit erfundenen Pulswerten. Du kannst sie bedienen wie auf dem Handy. Darunter die Bildschirmfotos aus der App. Klick auf ein Bild vergrößert es.</p>
+        <p class="dim">Im Rahmen läuft die echte Web-Version der App im Demo-Modus mit erfundenen Werten. Du kannst sie bedienen wie auf dem Handy. Dazu gibt es Bildschirmfotos aus der App. Ein Klick auf ein Bild vergrößert es.</p>
       </div>
       <div class="shots" id="shots" style="margin-top:16px"></div>
     </div>
@@ -340,10 +346,8 @@ const fmtD = t => t ? new Date(t).toLocaleDateString('de-DE', {day:'2-digit', mo
 const ago = t => { if (!t) return 'nie'; const m = (Date.now() - new Date(t)) / 60000;
   return m < 60 ? `vor ${Math.max(1, Math.round(m))} Min.` : m < 1440 ? `vor ${Math.round(m/60)} Std.` : `vor ${Math.round(m/1440)} T.`; };
 const SHOTS = [
-  ['0-uebersicht','Übersicht'],['1-live-puls','Live-Puls'],['2-training','Training'],['2-training-ganze-seite','Training, ganze Seite'],
-  ['3-verlauf-statistik','Verlauf und Statistik'],['3-verlauf-statistik-ganze-seite','Statistik, ganze Seite'],
-  ['4-uhr-einstellungen','Uhr-Einstellungen'],['4-uhr-einstellungen-ganze-seite','Uhr, ganze Seite'],
-  ['5-herzstil-echt','Herzstil echt'],['6-herzstil-splitter','Herzstil Splitter']];
+  ['start','Startseite'],['live-werte','Live-Werte'],['training','Training'],['essen','Ernährung'],
+  ['essensplan','Essensplan'],['mein-tag','Mein Tag'],['statistik','Statistik'],['coach','KI-Coach']];
 
 let me = null, users = [], stats = null, recovering = false;
 
@@ -473,7 +477,7 @@ function route() {
   let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = 'start';
   if (!me) { if (v === 'vorschau') previewOnly(); return; }
   VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v));
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v));
+  document.querySelectorAll('#nav button').forEach(b => { const an = b.dataset.v === v; b.setAttribute('aria-current', an); if (an) $('nav').scrollLeft = b.offsetLeft - ($('nav').clientWidth - b.offsetWidth) / 2; });
   if (v === 'vorschau') mountPreview($('v-vorschau'));
   if (v === 'start' && typeof showMode === 'function') requestAnimationFrame(showMode);
 }
@@ -568,7 +572,7 @@ function renderUsers() {
   $('tUsers').innerHTML = list.length ? list.map(u => {
     const banned = u.banned_until && new Date(u.banned_until) > new Date(), self = u.id === me.id;
     return `<tr>
-      <td>${self ? '' : `<input type="checkbox" class="sel" data-id="${u.id}" aria-label="${esc(u.email)} auswählen" style="width:22px;min-height:22px" ${picked.has(u.id) ? 'checked' : ''}>`}</td>
+      <td data-l="Auswählen">${self ? '' : `<input type="checkbox" class="sel" data-id="${u.id}" aria-label="${esc(u.email)} auswählen" style="width:22px;min-height:22px" ${picked.has(u.id) ? 'checked' : ''}>`}</td>
       <td><b>${esc(u.display_name || u.username || u.email)}</b><br><span class="dim mono">${esc(u.email)}${u.username ? ' · @' + esc(u.username) : ''}</span></td>
       <td>${status(u)}</td><td>${fmtD(u.created_at)}</td><td>${esc(ago(u.last_sign_in_at))}</td>
       <td>${u.workouts} Workouts, ${u.routes} Routen<br><span class="dim">Daten ${esc(ago(u.last_data))}</span></td>
@@ -783,7 +787,7 @@ function renderContracts(list, tasks) {
     <td><b>${esc(CKIND[x.kind] || x.kind)}</b>${x.cancel_type ? `<br><span class="dim">${esc(CTYPE[x.cancel_type] || x.cancel_type)}</span>` : ''}</td>
     <td>${esc(x.name || '–')}<br><span class="dim mono">${esc(x.email)}</span></td>
     <td>${x.contract_ref ? 'Abo-Nr. ' + esc(x.contract_ref) + '<br>' : ''}${x.wanted_date ? 'Wunsch: ' + fmtD(x.wanted_date) + '<br>' : ''}${x.reason ? `<span class="dim">${esc(x.reason)}</span><br>` : ''}
-      <span class="dim">${(x.matched_subscriptions || []).length} Abo(s) gefunden</span>${x.note ? `<br>Notiz: ${esc(x.note)}` : ''}</td>
+      <span class="dim">${(n => n === 1 ? '1 Abo' : n ? n + ' Abos' : 'Kein Abo')((x.matched_subscriptions || []).length)} gefunden</span>${x.note ? `<br>Notiz: ${esc(x.note)}` : ''}</td>
     <td>${x.received_at ? new Date(x.received_at).toLocaleString('de-DE', {dateStyle:'short', timeStyle:'short'}) : '–'}</td>
     <td>${fmtD(x.effective_at)}</td>
     <td>${x.mail_error ? `<span class="tag r">Fehler</span><br><span class="dim">${esc(x.mail_error)}</span>` : x.mail_sent_at ? '<span class="tag g">gesendet</span>' : '<span class="tag a">offen</span>'}</td>
@@ -847,7 +851,7 @@ function cardBody(a) {
       mini = rows(open.slice(0, 3).map(x => [(CKIND[x.kind] || x.kind) + ' · ' + x.email, fmtD(x.received_at)])); break; }
     case 'coach': big = `${nf.format(s.coach_today || 0)}<small>heute</small>`; sub = `${nf.format(s.coach_30d || 0)} Nachrichten in 30 Tagen`; mini = bars7(s.coach_daily, 'n'); break;
     case 'vorschau': big = 'Demo'; sub = 'Die Web-Version der App im Handyrahmen und alle Bildschirmfotos';
-      mini = `<div class="mini" style="gap:8px">${['0-uebersicht', '1-live-puls', '2-training'].map(f => `<img src="screens/${f}.jpg" alt="" style="flex:1;height:110px;object-fit:cover;object-position:top;border-radius:10px">`).join('')}</div>`; break;
+      mini = `<div class="mini" style="gap:8px">${['start', 'live-werte', 'training'].map(f => `<img src="screens/${f}.jpg" alt="" style="flex:1;height:110px;object-fit:cover;object-position:top;border-radius:10px">`).join('')}</div>`; break;
   }
   return `${head}<div class="big">${big}</div><div class="sub">${esc(sub).replace(/&amp;/g, '&')}</div>${mini}<div class="go2">${a.go.map(([v, t]) => `<button class="ghost" data-go="${v}">${esc(t)}</button>`).join('')}</div>`;
 }
