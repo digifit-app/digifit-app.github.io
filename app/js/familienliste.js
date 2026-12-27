@@ -76,7 +76,7 @@ const FamilyList = {
   // ---- Abgleich
   /** Eigene Einkaufsliste in der Form für den Abgleich */
   local() {
-    const w = MealPlans.week.peek(), s = MealPlans.shop.peek(), from = `z:${w?.start || 0}:`;
+    const w = MealPlans.current(MealPlans.week.peek()), s = MealPlans.shop.peek(), from = `z:${w?.start || 0}:`;
     return [...MealPlans.items(w, MealPlans.recipes.peek()).map(i => ({ key: from + MealPlans.key(i), name: i.name, amount: i.amount, cat: i.cat, done: s.checked.includes(MealPlans.key(i)) })), ...s.own.map(o => ({ key: 'e:' + o.id, name: o.name, amount: '', cat: this.shelf(o.name), done: o.done }))];
   },
   shelf: name => RecipeText.shelf(RecipeText.ingredient(name)?.name || name),
@@ -120,7 +120,12 @@ const FamilyList = {
   },
   // ---- Einträge auf der gemeinsamen Liste
   change(...ops) { this.put({ ops: this.add_(ops) }); this.merge(); this.sync(); },
-  add(text) { const n = text.trim().slice(0, 80); if (n) this.change({ op: 'add', id: uuid(), name: n, amount: '', cat: this.shelf(n) }); },
+  /** Getipptes auf die Liste, auch mehreres auf einmal, ohne Doppeltes. Liefert, was passiert ist (alltag.js). */
+  add(text) {
+    const s = this.peek(), t = Everyday.take(text, FamilyRules.apply(s.items, s.ops, s.uid).map(x => ({ id: x.id, name: x.name, amount: x.amount, done: x.done, own: !x.amount })));
+    const ops = [...t.drop.map(id => ({ op: 'del', id })), ...t.open.map(id => ({ op: 'done', id, done: false })), ...t.add.map(name => ({ op: 'add', id: uuid(), name, amount: '', cat: this.shelf(name) }))];
+    if (ops.length) this.change(...ops); if (t.add.length) MealPlans.often(Everyday.bought(MealPlans.often.peek(), t.add, Date.now())); return t;
+  },
   check(x) { this.change({ op: 'done', id: x.id, done: !x.done }); },
   /** Von der gemeinsamen Liste nehmen; liefert, wie es zurückgeht */
   remove(l) {

@@ -12,3 +12,18 @@
 /* ---- Training */
 .tstep{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:170px;justify-content:center}.tstep h2{line-height:1.2;overflow-wrap:anywhere;hyphens:auto}.tstep .count{line-height:1.05}
 .zt{color:var(--z)}[data-design=HELL] .zt{color:color-mix(in srgb,var(--z) 48%,#000)}
+/* ---- Trainings-Liste und einzelnes Training */
+.wrow{min-height:62px}.wrow .right{text-align:right;flex:none}.wrow .right small{white-space:nowrap}.wrow .right b{font-family:var(--disp);font-variant-numeric:tabular-nums}
+.sportfilter{overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.sportfilter>div{display:flex;gap:8px;width:max-content}.sportfilter .btn{white-space:nowrap;padding:9px 16px}
+.wline{line-height:1.35}
+.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:calc(12px*var(--fs));margin-top:-6px}
+.splits{display:grid;grid-template-columns:max-content 1fr max-content;gap:9px 12px;align-items:center;font-size:calc(15px*var(--fs))}.splits span{color:var(--dim)}.splits i{height:12px;border-radius:6px;background:rgba(var(--accent-rgb),.45);display:block}.splits i.best{background:var(--green)}.splits i.rest{opacity:.5}.splits b{font-family:var(--disp);font-variant-numeric:tabular-nums;text-align:right}[data-design=CYBER] .splits i{border-radius:0}
+/* Start, Pause und Beenden stehen beim GPS-Training immer über der Leiste */
+.runbar{position:sticky;bottom:calc(var(--barh) + 10px + var(--sb));z-index:4;padding:8px;margin:0 -4px;border-radius:34px;background:color-mix(in srgb,var(--glasstint) 72%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 0 0 1px var(--gborder),0 6px 22px rgba(0,0,0,.22)}.runbar .btn{min-height:54px;font-size:calc(17px*var(--fs))}[data-design=CYBER] .runbar{border-radius:0}.contrast .runbar{background:var(--bg)}
+.redlink{color:var(--red);text-align:center}
+/* ---- Wecker */
+.alarmrow{display:flex;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid var(--fill)}.alarmrow:last-child{border:0}.alarmrow>button:first-child{flex:1;text-align:left;padding:6px 0}.alarmrow b{display:block;font:700 calc(26px*var(--fs))/1.15 var(--disp);font-variant-numeric:tabular-nums}.alarmrow small{color:var(--dim)}.alarmrow.off b{color:var(--dim)}
+.dlg .bigtime{font:700 calc(38px*var(--fs))/1.2 var(--disp);text-align:center;min-height:72px}
+/* ---- Statistik: Tag antippen */
+.statcard .bars{cursor:pointer}.statcard .bars i.sel{outline:2px solid var(--text);outline-offset:1px}.statday{min-height:calc(20px*var(--fs))}
+.statsum2{text-align:right}.statsum2 b,.statsum2 small{display:block}
