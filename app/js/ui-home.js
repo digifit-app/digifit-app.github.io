@@ -2,7 +2,7 @@
 'use strict';
 const WIDGETS = {
   PULS: ['Puls', 'favorite', 'LIVE'], SCHRITTE: ['Schritte', 'directions_walk', 'STATISTIK'], TAGESFORM: ['Tagesform', 'wb_sunny', 'TAGESFORM', true], SCHLAF: ['Schlaf', 'bedtime', 'TAGESFORM', true], GEGESSEN: ['Gegessen', 'restaurant', 'ERNAEHRUNG'], WASSER: ['Wasser', 'water_drop', 'ERNAEHRUNG'],
-  PLAN: ['Trainingsplan', 'calendar_month', 'PLAN'], GEWICHT: ['Gewicht', 'monitor_weight', 'ERNAEHRUNG'], LEVEL: ['Level', 'emoji_events', 'LEVEL'], STRECKE: ['Virtuelle Strecke', 'route', 'LEVEL'], STIMMUNG: ['Stimmung', 'sentiment_satisfied', 'STIMMUNG'], WETTER: ['Wetter zum Training', 'cloud', 'GPS'],
+  PLAN: ['Trainingsplan', 'calendar_month', 'PLAN'], GEWICHT: ['Gewicht', 'monitor_weight', 'ERNAEHRUNG'], LEVEL: ['Level', 'emoji_events', 'LEVEL'], STRECKE: ['Virtuelle Strecke', 'route', 'LEVEL'], STIMMUNG: ['Stimmung', 'sentiment_satisfied', 'STIMMUNG'], WETTER: ['Wetter zum Training', 'cloud', 'GPS'], FLUSELO: ['Mein Fluselo', 'fluselo', 'BUDDY'],
 };
 const SIZES = ['', 'Klein', 'Mittel', 'Groß'], MOODS = ['😞', '🙁', '😐', '🙂', '😄'];
 const HomeStore = {
@@ -69,7 +69,7 @@ function Cell(it, ed) {
   if (it.kind === 'app') return AppIcon(it.dest, () => ed ? menu() : Router.open(it.dest));
   if (it.kind === 'folder') return h('button.app', { onclick: () => FolderOverlay(it.id), type: 'button', 'aria-label': 'Ordner ' + it.name }, h('span.appi.fold.glass', it.apps.slice(0, 9).map(d => DEST[d] ? h('i', { style: { background: DEST[d].color } }, icon(DEST[d].icon, 8)) : null)), h('span.appl', it.name));
   if (it.kind === 'coach') return CoachBar(ed); if (it.kind === 'heart') return HeartWidget(it, ed, menu);
-  const k = WIDGETS[it.widget]; if (!k) return null; return h('button.widget.glass', { type: 'button', 'aria-label': k[0], onclick: () => ed ? menu() : Router.open(k[3] && !untrack(() => Pro.active()) ? 'PRO' : k[2]) }, h('span.wt', icon(k[1], 16), k[0]), h('i.sp'), () => Widget(it.widget, it.size, k));
+  const k = WIDGETS[it.widget]; if (!k) return null; return h('button.widget.glass', { type: 'button', 'aria-label': k[0], onclick: () => ed ? menu() : Router.open(k[3] && !untrack(() => Pro.active()) ? 'PRO' : k[2]) }, h('span.wt', icon(k[1], 16), k[0]), it.widget === 'FLUSELO' ? FluseloWidget(it.size) : h('i.sp'), it.widget === 'FLUSELO' ? null : () => Widget(it.widget, it.size, k));
 }
 function CoachBar(ed) {
   const send = () => { const t = i.value.trim(); if (t) { Coach.draft = t; Coach.auto = true; i.value = ''; } Router.open('COACH'); }, i = h('input', { placeholder: 'Frag den Coach …', 'aria-label': 'Frag den Coach', disabled: ed, enterkeyhint: 'send' });
@@ -80,8 +80,8 @@ function HeartWidget(it, ed, menu) {
   return h('div.heartw', { role: 'button', tabindex: '0', 'aria-label': 'Herz und Puls', onkeydown: e => { if (e.key === 'Enter') e.currentTarget.click(); }, onclick: () => ed ? menu() : Router.open(Run.s.peek().running ? 'GPS' : Workouts.run.peek() ? 'TRAINING' : 'LIVE') }, () => {
     const m = mode(), sp = id => cap1(sport(id).label.toLowerCase());
     if (m === 'run') return untrack(() => [RouteMap(() => Run.s().route, { cls: 'fill', still: true }), h('div.minis', () => { const r = Run.s(); return [Mini('map', nf(r.meters / 1000, 2) + ' km', sp(r.sport)), Mini('timer', hms(r.elapsed), 'Zeit'), Mini('favorite', Watch.live().bpm ?? '--', 'Puls')]; })]);
-    if (m === 'wo') return untrack(() => [HeartView(), h('div.minis', () => { const w = Workouts.run(); return w ? [Mini('favorite', w.bpm ?? '--', 'Puls'), Mini('timer', hms(Workouts.secs(w)), sp(w.sport)), Mini('local_fire_department', Math.round(w.kcal), 'kcal')] : null; }), h('small.runs', () => Workouts.run()?.paused ? 'Training pausiert · tippen zum Öffnen' : 'Training läuft · tippen zum Öffnen')]);
-    return untrack(() => [HeartView(), h('div.bpm', { class: big ? 'xl' : '' }, h('b', () => Watch.live().bpm ?? '--'), h('span', 'BPM')), big ? h('div.minis', () => { const s = Recovery.scores(); return [Mini('wb_sunny', Pro.active() ? s.readiness ?? '--' : 'Pro', 'Tagesform'), Mini('directions_walk', nf(Watch.live().steps), 'Schritte'), Mini('bedtime', s.sleepHours ? nf(s.sleepHours, 1) + ' h' : '--', 'Schlaf')]; }) : null]);
+    if (m === 'wo') return untrack(() => [h('div.heartbox', HeartView(), FluseloAtHeart(ed)), h('div.minis', () => { const w = Workouts.run(); return w ? [Mini('favorite', w.bpm ?? '--', 'Puls'), Mini('timer', hms(Workouts.secs(w)), sp(w.sport)), Mini('local_fire_department', Math.round(w.kcal), 'kcal')] : null; }), h('small.runs', () => Workouts.run()?.paused ? 'Training pausiert · tippen zum Öffnen' : 'Training läuft · tippen zum Öffnen')]);
+    return untrack(() => [h('div.heartbox', HeartView(), h('div.bpm', { class: big ? 'xl' : '' }, h('b', () => Watch.live().bpm ?? '--'), h('span', 'BPM')), FluseloAtHeart(ed, big)), big ? h('div.minis', () => { const s = Recovery.scores(); return [Mini('wb_sunny', Pro.active() ? s.readiness ?? '--' : 'Pro', 'Tagesform'), Mini('directions_walk', nf(Watch.live().steps), 'Schritte'), Mini('bedtime', s.sleepHours ? nf(s.sleepHours, 1) + ' h' : '--', 'Schlaf')]; }) : null]);
   });
 }
 function Widget(k, size, d) {
