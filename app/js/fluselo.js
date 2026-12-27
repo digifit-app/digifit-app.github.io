@@ -132,7 +132,7 @@ function FluseloFigure(pose, full, worn, still = false) {
 const FluseloOf = d => FluseloFigure(() => d()?.mood || 'normal', () => d()?.today || 0, () => Fluselo.worn());
 /** Kleiner Fluselo neben dem Herz: sagt, wie es ihm geht. Ein Tipp öffnet seine Seite. */
 function FluseloAtHeart(ed, bubble) {
-  return () => { if (!Fluselo.saved().home) return null; return untrack(() => { const d = useFluselo(), b = h('button.flubtn', { type: 'button', onclick: e => { if (ed) return; e.stopPropagation(); Router.open('BUDDY'); }, onkeydown: e => e.stopPropagation() }, bubble ? h('span.flusay', () => { const f = Fluselo.fresh().length; return f > 1 ? 'Neue Outfits!' : f ? 'Neues Outfit!' : Fluselo.say(d().mood); }) : null, FluseloOf(d)); effect(() => b.setAttribute('aria-label', 'Fluselo: ' + FLUSELO_MOODS[d().mood])); return b; }); };
+  return () => { if (!Fluselo.saved().home || Areas.hidden('BUDDY')) return null; return untrack(() => { const d = useFluselo(), b = h('button.flubtn', { type: 'button', onclick: e => { if (ed) return; e.stopPropagation(); Router.open('BUDDY'); }, onkeydown: e => e.stopPropagation() }, bubble ? h('span.flusay', () => { const f = Fluselo.fresh().length; return f > 1 ? 'Neue Outfits!' : f ? 'Neues Outfit!' : Fluselo.say(d().mood); }) : null, FluseloOf(d)); effect(() => b.setAttribute('aria-label', 'Fluselo: ' + FLUSELO_MOODS[d().mood])); return b; }); };
 }
 function FluseloWidget(size) { const d = useFluselo(), T = () => FLUSELO_MOODS[d().mood], S = () => `„${Fluselo.say(d().mood)}“`; return h('span.fluw', { class: 'g' + size }, FluseloOf(d), size > 1 ? h('span.flut', h('b', T), h('span', S)) : null); }
 // ------------------------------------------------------------ Seite „Mein Fluselo“

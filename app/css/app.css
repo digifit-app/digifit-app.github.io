@@ -72,7 +72,7 @@ header.sub h1{flex:1;text-align:center;font:600 calc(17px*var(--fs))/1.25 var(--
 #bar{position:fixed;z-index:5;left:0;right:0;bottom:calc(10px + var(--sb));padding:0 14px;display:flex;justify-content:center;pointer-events:none}
 .capbar{pointer-events:auto;display:flex;align-items:center;width:100%;max-width:480px;height:66px;padding:0 6px;border-radius:33px}
 .capbar.glass{background-color:color-mix(in srgb,var(--glasstint) 62%,transparent)}
-.capbar button{flex:1;height:54px;border-radius:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:500}
+.capbar .side{flex:1;display:flex;min-width:0}.capbar button{flex:1;min-width:0;height:54px;border-radius:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:500}
 .capbar button span{font-size:calc(12px*var(--fs));line-height:1.2}
 .capbar button.on{color:var(--accent);background:rgba(255,255,255,.13)}
 [data-design=HELL] .capbar button.on{background:rgba(0,0,0,.07)}
@@ -385,6 +385,9 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 .dlg:focus-visible{outline:none}
 .intro .ohead{min-height:44px}.introbody .link{align-self:center}
 .chat{-webkit-mask:linear-gradient(#000 calc(100% - 18px),transparent);mask:linear-gradient(#000 calc(100% - 18px),transparent)}
+/* Ergebnisse von „Was tut mir gut?“ und Allergie-Hinweis: Zeichen links, Text rechts */
+.goodrow{display:flex;gap:10px;align-items:flex-start}.goodrow>svg{flex:none;margin-top:2px}.goodrow.down>svg{transform:rotate(180deg)}.goodrow>div{flex:1;min-width:0}
+.textlink{align-self:flex-start;min-height:44px;color:var(--accent);font-weight:600;font-size:calc(15px*var(--fs));text-align:left}
 /* ---- Heute steht an */
 .todayrow .setlink b{font-weight:600}.todayrow+.todayrow{margin-top:-4px}.due{position:absolute;top:-6px;right:-7px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#E5342B;color:#fff;display:grid;place-items:center;font:700 13px/1 var(--body)}
 /* Gesundheit: Medikamente von heute, die letzten 7 Tage, Nächte blättern, Achse unter der Blutdruck-Kurve */
@@ -394,3 +397,7 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 .nights{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:-4px -8px}.nights b{font-weight:600;text-align:center}.nights .round{color:var(--accent)}.nights .round:disabled{color:var(--dim);opacity:.35}.nights .left .ic{transform:scaleX(-1)}
 .bpaxis{display:flex;justify-content:space-between;padding-left:32px;margin-top:-6px}.nface{font-size:24px;flex:none}.t14{font-size:calc(14px*var(--fs))}
 .docpart .swrow{min-height:0}.docpart small{display:block}
+
+/* Zusammengelegte Seiten: Reiter unter der Überschrift. „Meine Bereiche“: Zeichen links vom Schalter. */
+.ptabs{display:flex;gap:4px;margin:-6px 0 2px;border-bottom:1px solid rgba(128,128,128,.28)}.ptabs button{flex:1;min-height:46px;padding:0 4px;color:var(--dim);font-size:calc(16px*var(--fs));font-weight:500;border-bottom:3px solid transparent;margin-bottom:-1px}.ptabs button.on{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+.arearow{display:flex;gap:12px;align-items:flex-start}

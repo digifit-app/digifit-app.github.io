@@ -146,5 +146,5 @@ const FamilyList = {
   join(code, name, mine) { return this.act(async () => { const r = await Cloud.rpc('shopping_join', { p_code: code, p_name: name, p_ok: true }); if (r.s !== 'joined') { this.msg(this.SAY[r.s] || 'Das hat nicht geklappt.'); return false; } this.take(r); this.put({ mine }); this.invite(''); await this.pass(); return true; }); },
   leave() { return this.act(async () => { await Cloud.rpc('shopping_leave', {}); this.forget(); return true; }); },
   kick(id) { return this.act(async () => { await Cloud.rpc('shopping_leave', { p_user: id }); await this.pass(); return true; }); },
-  inviteText() { const s = this.peek(); return `Komm in meine Einkaufsliste bei DigiFit.\nCode: ${FamilyRules.showCode(s.code)} (gilt bis ${dMonth(+new Date(s.until))})\nIn der App: Einkaufsliste › Gemeinsame Liste\nOhne App im Browser: ${SITE}/app/#liste=${s.code}`; },
+  inviteText() { const s = this.peek(); return `Komm in meine Einkaufsliste bei DigiFit.\nCode: ${FamilyRules.showCode(s.code)} (gilt bis ${dMonth(+new Date(s.until))})\nIn der App: Einkaufen › Gemeinsame Liste\nOhne App im Browser: ${SITE}/app/#liste=${s.code}`; },
 };

@@ -10,7 +10,7 @@ function MoodBox() {
   return [Panel(() => L2(Well.today() ? 'Heute eingetragen. Zum Ändern neu tippen.' : 'Wie geht’s dir heute? Ein Tipp genügt.'), Sc('Stimmung', MOODS, () => Well.today()?.mood || 0, save), Sc('Energie', ENERGY, en, v => { en(v); const x = untrack(() => Well.today()); if (x) save(x.mood); }), note,
     () => { const x = Well.today(), n = text().trim(); return !x ? en() || n ? P('Tippe noch auf ein Gesicht, dann wird alles gespeichert.', 'amber') : null : n !== x.note ? Btn('Notiz speichern', () => { save(x.mood); toast('Gespeichert.'); }, { filled: true }) : null; }),
   () => Panel(L2('Letzte 14 Tage'), Well.moods().length ? MoodChart(Well.moods()) : P('Noch keine Einträge. Ein Tipp am Tag reicht.')), MoodNotes(v => { if (Well.moods.peek().findLast(m => Day.isToday(m.date))?.id === v.id) { note.value = ''; text(''); } }),
-  () => Panel(L2('Zusammenhänge'), Well.insights(Watch.history()).map(x => P('• ' + x)), h('small.dim', 'Hinweise, keine Diagnose.'))];
+  GoodBox(), () => Panel(L2('Zusammenhänge'), Well.insights(Watch.history()).map(x => P('• ' + x)), h('small.dim', 'Hinweise, keine Diagnose.'))];
 }
 /** Frühere Notizen zum Nachlesen, die neueste zuerst */
 function MoodNotes(cleared) {

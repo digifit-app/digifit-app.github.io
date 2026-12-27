@@ -6,9 +6,9 @@
 const Transfer = {
   MIN: 8, FORMAT: 1, ROUNDS: 600000, HEAD: 40, MAX_FILE: 100e6, KEEP: 30 * DAY,
   /** Einstellungen, die mitziehen. Jede neue gehört hierher oder in STAY. */
-  MOVE: ['bedNote', 'bigText', 'bpPdf', 'bpRemind', 'contrast', 'cycleOn', 'design', 'feedShare', 'glucose.mmol', 'glucose.range', 'heart', 'intro', 'liveShare', 'menuList', 'moodXp', 'notes', 'pantry', 'raceMode', 'radar', 'recents', 'voiceCoach', 'weekNote'],
+  MOVE: ['areas', 'bedNote', 'bigText', 'bpPdf', 'bpRemind', 'contrast', 'cycleOn', 'design', 'feedShare', 'glucose.mmol', 'glucose.range', 'heart', 'intro', 'liveShare', 'menuList', 'moodXp', 'notes', 'pantry', 'raceMode', 'radar', 'recents', 'voiceCoach', 'weekNote'],
   /** Bleiben hier: Anmeldung, Einwilligungen, Pro, gekoppelte Geräte und was nur zu diesem Browser gehört */
-  STAY: ['alarmStore', 'alarms', 'cloud', 'consent', 'days', 'fctoken', 'fluseloLinked', 'mealshare', 'moderation', 'plan', 'session', 'today', 'transfer', 'watchName'],
+  STAY: ['alarmStore', 'alarms', 'cloud', 'consent', 'days', 'fctoken', 'fluseloLinked', 'homeTidy', 'mealshare', 'moderation', 'plan', 'session', 'today', 'transfer', 'watchName'],
   /** Gerade laufende Trainings */
   STAY_FILES: ['run-active.json', 'workout-active.json', 'family-list.json'], NAME: /^[a-z0-9-]{1,40}\.json$/,
   Problem: class extends Error { },

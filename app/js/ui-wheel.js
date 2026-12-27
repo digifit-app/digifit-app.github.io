@@ -1,14 +1,16 @@
 /* Menü „Mehr“: Scheibe zum Drehen mit einer Karte je Bereich, oder dieselben Karten als Liste */
 'use strict';
 const AREAS = [
-  ['Mein Tag', 'Mein Tag', 'TAGESFORM', 'TAGESFORM', ['WOCHE', 'STATISTIK', 'BERICHT', 'LEVEL']], ['Training', 'Training', 'F_TRAINING', 'TRAINING', ['GPS', 'KIPLAN', 'NACHTRAGEN', 'KRAFT', 'PLAN', 'GERAETE', 'ROUTEN', 'ENTDECKEN']],
-  ['Ernährung', 'Essen', 'ERNAEHRUNG', 'ERNAEHRUNG', ['ESSENSPLAN', 'EINKAUF', 'ANGEBOTE', 'VORRAT', 'ESSEN', 'ESSEN_SPRACHE', 'FOTO_ESSEN', 'WASSER', 'ZIELE']], ['Uhr & Live-Werte', 'Uhr', 'UHR', 'UHR', ['LIVE', 'WAAGEN', 'ANLEITUNG']],
-  ['Wohlbefinden', 'Wohl', 'F_WOHL', 'F_WOHL', ['WERTE', 'BLUTDRUCK', 'STIMMUNG', 'ZYKLUS', 'MEDIS', 'ATMEN', 'BUDDY']], ['Coach', 'Coach', 'COACH', 'COACH', ['KIPLAN', 'FOTO_ESSEN', 'BERICHT']],
-  ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'WUSEL']], ['Einstellungen', 'Einstellungen', 'EINSTELLUNGEN', 'EINSTELLUNGEN', ['AUSSEHEN', 'KONTO', 'UMZUG', 'IMPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
-].map(([title, short, face, open, items], i) => ({ i, title, short, face, open, items, color: DEST[face].color }));
+  ['Mein Tag', 'Mein Tag', 'TAGESFORM', 'TAGESFORM', ['LEVEL', 'BUDDY', 'ENTDECKEN']], ['Training', 'Training', 'F_TRAINING', 'TRAINING', ['GPS', 'KIPLAN', 'KRAFT', 'GERAETE', 'ROUTEN', 'NACHTRAGEN']],
+  ['Ernährung', 'Essen', 'ERNAEHRUNG', 'ERNAEHRUNG', ['ESSEN', 'WASSER', 'EINKAUF', 'ESSENSPLAN', 'REZEPTE', 'ZIELE']], ['Uhr & Live-Werte', 'Uhr', 'UHR', 'UHR', ['LIVE', 'WAAGEN', 'ANLEITUNG']],
+  ['Wohlbefinden', 'Wohl', 'F_WOHL', 'F_WOHL', ['WERTE', 'BLUTDRUCK', 'STIMMUNG', 'MEDIS', 'ATMEN', 'ZYKLUS']], ['Coach', 'Coach', 'COACH', 'COACH', ['KIPLAN', 'ESSENSPLAN', 'GERAETE']],
+  ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'BUDDY']], ['Einstellungen', 'Einstellungen', 'EINSTELLUNGEN', 'EINSTELLUNGEN', ['AUSSEHEN', 'KONTO', 'UMZUG', 'IMPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
+].map(([title, short, face, open, items], kind) => ({ kind, title, short, face, open, items, color: DEST[face].color }));
+/** Karten ohne ausgeblendete Bereiche, i ist die Stelle auf der Scheibe */
+const areaCards = () => AREAS.map(a => ({ ...a, items: Areas.menu(a.items) })).filter(a => a.open.startsWith('F_') ? a.items.length : !Areas.hidden(a.open)).map((a, i) => ({ ...a, i }));
 const Menu = { list: pref('menuList', false), pos: 0 };
 const STEP = 36, HUB = 540, RIM = 214, UNDER = 84;
-const wrapN = i => ((i % AREAS.length) + AREAS.length) % AREAS.length, near = x => { const n = AREAS.length, d = ((x % n) + n) % n; return d > n / 2 ? d - n : d; };
+const wrapIn = (i, n) => ((i % n) + n) % n, nearIn = (x, n) => { const d = ((x % n) + n) % n; return d > n / 2 ? d - n : d; };
 const perDay = (l, t, v) => { const o = Array(7).fill(0), d0 = Day.today(); l.forEach(x => { const d = Day.between(t(x), d0); if (d >= 0 && d < 7) o[6 - d] += v(x); }); return o; };
 /** Werte einer Karte: Zahl, Einheit, Zeile darunter, Anteil, Verlauf, Woche */
 function areaValue(i) {
@@ -24,15 +26,16 @@ function areaValue(i) {
 }
 function AreaCard(a, fill, open) {
   return [h('div.ach', h('i', { style: { background: a.color } }, icon(DEST[a.face].icon, 20)), h('b', a.title), icon('chevron_right', 22)),
-    () => { const v = areaValue(a.i); return [h('div.acv', h('b', { class: String(v.v).length > 9 ? 'long' : '' }, v.v), v.u ? h('span', v.u) : null), v.s ? h('div.acs', v.s) : null, v.f != null ? Bar(v.f, a.color, { cls: 'soft' }) : null, v.t?.length > 1 ? LineChart(v.t, fill ? 84 : 70, { color: a.color }) : v.w && v.w.filter(x => x > 0).length > 1 ? h('div.week', v.w.map((x, i) => h('div', h('span', h('i', { style: { height: clamp(x / Math.max(1, ...v.w) * 100, 5, 100) + '%', background: a.color, opacity: i === 6 ? 1 : .5 } })), WD[Day.wd(Day.add(Day.today(), i - 6))]))) : null]; },
+    () => { const v = areaValue(a.kind); return [h('div.acv', h('b', { class: String(v.v).length > 9 ? 'long' : '' }, v.v), v.u ? h('span', v.u) : null), v.s ? h('div.acs', v.s) : null, v.f != null ? Bar(v.f, a.color, { cls: 'soft' }) : null, v.t?.length > 1 ? LineChart(v.t, fill ? 84 : 70, { color: a.color }) : v.w && v.w.filter(x => x > 0).length > 1 ? h('div.week', v.w.map((x, i) => h('div', h('span', h('i', { style: { height: clamp(x / Math.max(1, ...v.w) * 100, 5, 100) + '%', background: a.color, opacity: i === 6 ? 1 : .5 } })), WD[Day.wd(Day.add(Day.today(), i - 6))]))) : null]; },
     h('i.sp'), h('div.aci', { class: fill ? 'three' : 'four' }, a.items.map(d => AppIcon(d, e => { e.stopPropagation(); open(d); }, { size: fill ? 44 : 50 })))];
 }
 function MenuTab() {
   const box = h('div.mbody'), room = sig(true), ro = new ResizeObserver(() => room(box.clientHeight === 0 || box.clientHeight - UNDER - RIM >= 284 * (Look.big.peek() ? 1.2 : 1))); ro.observe(box); onOff(() => ro.disconnect());
-  effect(() => { const list = Menu.list() || !room(); untrack(() => box.replaceChildren(list ? h('div.mlist', Pro.active() ? null : ProBanner(), h('div.mcards', AREAS.map(a => h('section.acard.glass', { onclick: () => Router.open(a.open) }, AreaCard(a, false, d => Router.open(d))))), LegalLinks()) : Wheel())); });
-  return h('div.menu', h('header.bt', h('h1', 'Mehr'), RoundBtn('search', 'Suche', () => SearchOverlay()), () => room() ? RoundBtn(Menu.list() ? 'dial' : 'view_list', Menu.list() ? 'Als Scheibe zeigen' : 'Als Liste zeigen', () => Menu.list(!Menu.list.peek())) : null), box);
+  effect(() => { const list = Menu.list() || !room(); untrack(() => box.replaceChildren(list ? h('div.mlist', Pro.active() ? null : ProBanner(), h('div.mcards', areaCards().map(a => h('section.acard.glass', { onclick: () => Router.open(a.open) }, AreaCard(a, false, d => Router.open(d))))), LegalLinks()) : Wheel())); });
+  return h('div.menu', h('header.bt', h('h1', 'Mehr'), RoundBtn('search', 'Suche', () => SearchOverlay()), RoundBtn('edit', 'Meine Bereiche', () => openSet('BEREICHE')), () => room() ? RoundBtn(Menu.list() ? 'dial' : 'view_list', Menu.list() ? 'Als Scheibe zeigen' : 'Als Liste zeigen', () => Menu.list(!Menu.list.peek())) : null), box);
 }
 function Wheel() {
+  const AREAS = areaCards(), wrapN = i => wrapIn(i, AREAS.length), near = x => nearIn(x, AREAS.length); if (Menu.kinds !== AREAS.length) { Menu.kinds = AREAS.length; Menu.pos = 0; }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wh = h('div.wheel', { tabindex: '0', role: 'group', 'aria-label': 'Bereiche, mit den Pfeiltasten drehen' }), disc = h('canvas.disc'); let W = 0, HH = 0, cardH = 340, cy = 0, hub = 0, q = 0, pos = Menu.pos, v = 0, target = null, id, front = -1;
   const cards = AREAS.map(a => h('section.acard.glass', { onclick: e => { if (wh.moved) return; a.i === wrapN(Math.round(pos)) ? Router.open(a.open) : bring(a.i); } }, AreaCard(a, true, d => a.i === wrapN(Math.round(pos)) ? Router.open(d) : bring(a.i)))), names = AREAS.map(a => h('button.wname', { onclick: () => { if (!wh.moved) bring(a.i); }, tabindex: '-1', 'aria-label': a.title + ' nach vorn drehen', type: 'button' }, icon(DEST[a.face].icon, 26), h('span', a.short)));
   const ptr = h('i.wptr'); wh.append(disc, ...names, ptr, ...cards);
