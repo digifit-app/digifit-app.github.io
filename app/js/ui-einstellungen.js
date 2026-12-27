@@ -131,6 +131,7 @@ const SETTINGS = [
     ]],
     ['Einkaufen', [
       setPage('Postleitzahl und Märkte', 'plz supermarkt angebote prospekt rewe edeka lidl aldi', 'ANGEBOTE', () => { const p = Offers.prefs(); return p.plz ? `${p.plz}, ${count(p.markets.length, 'kein Markt', '1 Markt', 'Märkte')}` : ''; }),
+      setLink('Gemeinsame Einkaufsliste', 'familie teilen einladen code zusammen einkaufen partner wg', () => { const n = FamilyList.others().map(m => m.name); return !FamilyList.on() ? 'Mit der Familie einkaufen, alle sehen dieselbe Liste' : n.length ? 'Mit ' + FamilyRules.names(n) : 'Noch ist niemand dabei'; }, () => Nav.open('FAMILIE')),
       setting('Zutaten an die Zentrale', 'einkaufsliste teilen fluselo', () => () => { const me = Cloud.loggedIn(); return [Switch('Zutaten an die Einkaufsliste der Zentrale geben', MealShare.on(), v => v ? MealShare.set(true) : MealShare.stop().catch(() => { }), { disabled: !me }), setHint(me ? 'Zutat, Menge und Tag liegen dann auf dem DigiFit-Server.' : 'Dafür musst du angemeldet sein.')]; }),
       setLink('Erinnerung, bevor etwas abläuft', 'vorrat mhd haltbarkeit', () => { const r = Pantry.remind(); return r.on ? `An, um ${clockOf(r.minute)} Uhr` : 'Aus'; }, () => openSet('HINWEISE')),
     ]],

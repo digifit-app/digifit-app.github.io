@@ -365,3 +365,4 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 @media(min-aspect-ratio:9/10) and (min-height:500px){.sroot{--sw:calc((100dvh - 76px - 20px)*9/16);padding-top:20px}}
 @media(max-aspect-ratio:9/10){.snav{opacity:0;pointer-events:none}.snav.l{right:auto;left:8px;z-index:1}.snav.r{left:auto;right:8px;z-index:1}.snav:focus-visible{opacity:1;color:#fff;background:rgba(0,0,0,.6)}}
 .sbtns{flex:none;height:76px;width:max(var(--sw),min(100vw,340px));padding:0 12px;display:flex;align-items:center;gap:10px}.sbtn{flex:1;min-width:0;min-height:50px;padding:6px 10px;border-radius:26px;background:rgba(255,255,255,.18);color:#fff;font-weight:600;font-size:calc(15px*var(--fs));line-height:1.2;display:flex;align-items:center;justify-content:center;gap:8px}.sbtn.main{background:#fff;color:#000}
+.famcode{font:700 calc(30px*var(--fs))/1.2 var(--disp);letter-spacing:.08em;user-select:all}
