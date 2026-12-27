@@ -127,23 +127,24 @@ const Records = {
     if (live.restingHR.length) { const m = live.restingHR.reduce((a, b) => b.v < a.v ? b : a); o.push(['Tiefster Ruhepuls', Math.trunc(m.v) + ' BPM', m.t]); }
     const sl = top([...by(hd.sleep.filter(s => s.stage !== 'AWAKE'), nightOf)].map(([k, l]) => [k, sum(l, s => s.end - s.start) / H])); if (sl) o.push(['Längster Schlaf', nf(sl[1], 1) + ' h', sl[0]]);
     const r = this.run(); if (r.fastestKm) o.push(['Schnellster km', pace(r.fastestKm) + ' min']); if (r.fastest5k) o.push(['Schnellste 5 km', mmss(r.fastest5k) + ' min']); if (r.longestMeters) o.push(['Längste GPS-Strecke', nf(r.longestMeters / 1000, 2) + ' km']); if (r.meters) o.push(['GPS-Kilometer gesamt', nf(r.meters / 1000, 1) + ' km']);
-    [...by(Lifts.sets(), s => s.exercise)].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([e, l]) => { const b = l.reduce((x, y) => rm1(y) > rm1(x) ? y : x); o.push([exercise(e).name, `${nf(b.kg, 1)} kg × ${b.reps}`, b.date]); });
+    [...by(Lifts.sets(), s => s.exercise)].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([e, l]) => { const k = Lifts.kind(e), v = LiftRules.byReps(k, l) ? s => s.kg > 0 ? -1 : s.reps : rm1, b = l.reduce((x, y) => v(y) > v(x) ? y : x); o.push([exercise(e).name, LiftRules.set(k, b), b.date]); });
     return o;
   },
 };
 // ------------------------------------------------------------ Kraft-Logbuch
-const rm1 = s => s.reps <= 1 ? s.kg : s.kg * (1 + s.reps / 30);
+const rm1 = LiftRules.rm1;
 const Lifts = {
   sets: fileSig('lifts.json', []),
   history(e) { return this.sets().filter(s => s.exercise === e).sort((a, b) => a.date - b.date); },
-  best(e) { const l = this.history(e); return l.length ? Math.max(...l.map(rm1)) : null; },
-  add(e, kg, reps) { const b = this.best(e), s = { id: uuid(), date: Date.now(), exercise: e, kg, reps }; this.sets([...this.sets.peek(), s]); if (b != null && rm1(s) > b + .01) Notes.post('🏆 Neuer Rekord: ' + exercise(e).name, `${nf(kg, 1)} kg × ${reps} (geschätztes Maximum ${nf(rm1(s), 1)} kg)`, 'pr'); Badges.record('WORKOUT'); },
+  best(e) { const l = this.history(e); return l.length ? Math.max(...l.map(rm1)) : null; }, kind: e => LiftRules.kind(e), short(e) { return LiftRules.short(this.kind(e), this.history(e)); }, record(e) { return LiftRules.record(this.kind(e), this.history(e)); },
+  add(e, kg, reps) { const old = untrack(() => this.history(e)), k = this.kind(e), s = { id: uuid(), date: Date.now(), exercise: e, kg, reps }; this.sets([...this.sets.peek(), s]); if (LiftRules.beats(k, old, s)) Notes.post('🏆 Neuer Rekord: ' + exercise(e).name, LiftRules.set(k, s) + (kg > 0 ? ` (geschätztes Maximum ${LiftRules.kg(rm1(s))})` : ''), 'pr'); Badges.record('WORKOUT'); },
   remove(s) { this.sets(this.sets.peek().filter(x => x.id !== s.id)); }, restore(s) { this.sets([...this.sets.peek().filter(x => x.id !== s.id), s].sort((a, b) => a.date - b.date)); },
   today(e) { return this.history(e).filter(s => Day.isToday(s.date)); },
   last(e) { const o = this.history(e).filter(s => !Day.isToday(s.date)); return o.length ? o.filter(s => Day.same(s.date, o.at(-1).date)) : []; },
-  suggestion(e) { const l = this.last(e); if (!l.length) return 'Erstes Mal: wähle ein Gewicht, mit dem du 10 saubere Wiederholungen schaffst.'; const top = Math.max(...l.map(s => s.kg)), a = l.filter(s => s.kg === top); if (a.length >= 2 && a.every(s => s.reps >= 12)) return `Steigern: ${nf(top + 2.5, 1)} kg × 8–10 (letztes Mal ${nf(top, 1)} kg × 12+)`; return `Heute: ${nf(top, 1)} kg, versuche ${Math.min(12, Math.min(...a.map(s => s.reps)) + 1)}+ Wiederholungen pro Satz`; },
+  suggestion(e) { return LiftRules.suggestion(this.kind(e), this.last(e)); },
   recovery() { const m = {}; this.sets().forEach(s => exercise(s.exercise).muscles.split(',').forEach(x => { x = x.trim(); if ((m[x] || 0) < s.date) m[x] = s.date; })); return Object.entries(m).map(([k, t]) => [k, (Date.now() - t) / H]).filter(x => x[1] < 168).sort((a, b) => a[1] - b[1]); },
-  daily(e) { return [...by(this.history(e), s => Day.start(s.date))].sort((a, b) => a[0] - b[0]).map(([, l]) => Math.max(...l.map(rm1))); },
+  /** Bestwert je Tag: Wiederholungen oder Sekunden, wenn es ohne Gewicht zählt, sonst das geschätzte Maximum */
+  daily(e) { const k = this.kind(e), l = this.history(e), r = LiftRules.byReps(k, l); return [...by(r ? l.filter(s => !(s.kg > 0)) : l, s => Day.start(s.date))].sort((a, b) => a[0] - b[0]).map(([, l]) => Math.max(...l.map(s => r ? s.reps : rm1(s)))); },
 };
 // ------------------------------------------------------------ Trainingspläne
 const PLANS = (() => {
@@ -298,15 +299,27 @@ const Fasting = {
 };
 
 // ------------------------------------------------------------ Wohlbefinden (bleibt immer nur auf diesem Gerät)
-const LOCAL_ONLY = ['mood.json', 'cycle.json', 'meds.json', 'meds-taken.json', 'bp-diary.json', 'body.json', 'labs.json', 'glucose.json', 'habits.json'];
+const LOCAL_ONLY = ['mood.json', 'cycle.json', 'meds.json', 'meds-taken.json', 'meds-log.json', 'arzttermin.json', 'bp-diary.json', 'body.json', 'labs.json', 'glucose.json', 'habits.json'];
+/** Wie lange die Packung noch reicht. stock: Stück in der Packung, per: Stück je Einnahme, times: Einnahmen am Tag, open: davon heute noch offen.
+ *  Gleiche Regeln wie Android (fitness/MedStock.kt) und iPhone, Testfälle: gesundheit/testfaelle.json */
+function medStock(stock, per, times, open, today = Day.today()) {
+  const n = per > 0 ? Math.floor(stock / per + 1e-6) : 0, have = `Noch ${Number(stock).toLocaleString('de-DE', { maximumFractionDigits: 3 })} Stück`, r = (days, text) => ({ days, text, low: days <= 7 });
+  if (stock <= 0) return r(0, 'Packung leer'); if (!n) return r(0, have + ', zu wenig für die nächste Einnahme'); if (n < open) return r(-1, have + ', reicht heute nicht mehr');
+  const days = Math.floor((n - open) / Math.max(1, times)); return r(days, `${have}, reicht bis ` + (['heute', 'morgen'][days] || dt(Day.add(today, days), { day: 'numeric', month: 'long', ...(days > 300 ? { year: 'numeric' } : {}) })));
+}
 const Well = {
-  moods: fileSig('mood.json', []), cycle: fileSig('cycle.json', []), cycleOn: pref('cycleOn', false), meds: fileSig('meds.json', []), taken: fileSig('meds-taken.json', {}),
-  addMood(mood, energy, note) { const first = !untrack(() => this.today()); this.moods([...this.moods.peek().filter(m => !Day.isToday(m.date)), { id: uuid(), date: Date.now(), mood, energy, note: note.slice(0, 200) }].sort((a, b) => a.date - b.date)); if (first) XP.add(5, 'Stimmung eingetragen'); },
+  moods: fileSig('mood.json', []), cycle: fileSig('cycle.json', []), cycleOn: pref('cycleOn', false), meds: fileSig('meds.json', []), 
+  /** Genommen: Tag („2026-12-21“) → „Medikament-Minuten“. Vorher stand in meds-taken.json nur die letzte Einnahme. */
+  log: fileSig('meds-log.json', Object.entries(Store.load('meds-taken.json', {})).reduce((o, [k, t]) => { (o[Day.key(t)] ||= []).push(k); return o; }, {})),
+  xpDay: pref('moodXp', ''),
+  /** energy 0 = nicht angegeben. true = dafür gab es XP. Ändern oder neu Eintragen am selben Tag zählt nicht noch einmal. */
+  addMood(mood, energy, note) { this.moods([...this.moods.peek().filter(m => !Day.isToday(m.date)), { id: uuid(), date: Date.now(), mood, energy, note: note.slice(0, 200) }].sort((a, b) => a.date - b.date)); const k = Day.key(Date.now()), first = this.xpDay.peek() !== k; if (first) { this.xpDay(k); XP.add(5, 'Stimmung eingetragen'); } return first; },
+  removeMood(m) { this.moods(this.moods.peek().filter(x => x.id !== m.id)); }, setNote(m, note) { this.moods(this.moods.peek().map(x => x.id === m.id ? { ...x, note: note.slice(0, 200) } : x)); },
   today() { return this.moods().findLast(m => Day.isToday(m.date)); },
   insights(hd) {
     const m = this.moods(), o = []; if (m.length < 5) return ['Trag ein paar Tage deine Stimmung ein, dann zeigt dir DigiFit Zusammenhänge mit Schlaf und Training.'];
     const sl = d => sum(hd.sleep.filter(s => s.stage !== 'AWAKE' && nightOf(s) === Day.start(d)), s => s.end - s.start) / H, a = (l, k) => avg(l.map(x => x[k])) || 0;
-    const g = m.filter(x => sl(x.date) >= 7), b = m.filter(x => { const v = sl(x.date); return v > 0 && v < 6.5; }); if (g.length >= 2 && b.length >= 2) { const d = a(g, 'energy') - a(b, 'energy'); if (Math.abs(d) >= .4) o.push(`Nach 7+ Stunden Schlaf ist deine Energie im Schnitt ${nf(Math.abs(d), 1)} Punkte ${d > 0 ? 'höher' : 'niedriger'}.`); }
+    const e = m.filter(x => x.energy > 0), g = e.filter(x => sl(x.date) >= 7), b = e.filter(x => { const v = sl(x.date); return v > 0 && v < 6.5; }); if (g.length >= 2 && b.length >= 2) { const d = a(g, 'energy') - a(b, 'energy'); if (Math.abs(d) >= .4) o.push(`Nach 7+ Stunden Schlaf ist deine Energie im Schnitt ${nf(Math.abs(d), 1)} Punkte ${d > 0 ? 'höher' : 'niedriger'}.`); }
     const w = m.filter(x => Badges.has('WORKOUT', x.date)), n = m.filter(x => !Badges.has('WORKOUT', x.date)); if (w.length >= 2 && n.length >= 2) { const d = a(w, 'mood') - a(n, 'mood'); if (Math.abs(d) >= .4) o.push(`An Trainingstagen ist deine Stimmung im Schnitt ${nf(Math.abs(d), 1)} Punkte ${d > 0 ? 'besser' : 'schlechter'}.`); }
     const l7 = m.slice(-7); if (l7.length >= 5 && a(l7, 'mood') <= 2.2) o.push('Deine Stimmung war die letzten Tage oft niedrig. Wenn das länger anhält, sprich gern mit jemandem, dem du vertraust, oder mit deiner Hausärztin bzw. deinem Hausarzt.');
     return o.length ? o : ['Noch kein deutlicher Zusammenhang. Weiter eintragen!'];
@@ -317,10 +330,25 @@ const Well = {
   length() { const s = this.starts(), g = s.slice(1).map((x, i) => Day.between(s[i], x)).filter(x => x >= 18 && x <= 45).slice(-6); return g.length ? Math.round(avg(g)) : 28; },
   day() { const s = this.starts().at(-1); return s ? Day.between(s, Date.now()) + 1 : null; }, nextPeriod() { const s = this.starts().at(-1); return s ? Day.add(s, this.length()) : null; },
   phase() { const d = this.day(), l = this.length(); if (!d) return null; return d <= 5 ? ['Menstruation', 'Energie oft niedriger. Lockeres Training, Mobility und genug Eisen tun gut.'] : d <= l / 2 - 2 ? ['Follikelphase', 'Viele fühlen sich jetzt kräftig. Guter Zeitpunkt für harte Einheiten und Kraftrekorde.'] : d <= l / 2 + 1 ? ['Eisprung (geschätzt)', 'Leistung oft hoch. Achte auf gutes Aufwärmen.'] : ['Lutealphase', 'Puls und Temperatur können etwas höher sein, Erholung braucht länger. Etwas mehr Schlaf einplanen.']; },
-  saveMed(m) { const l = this.meds.peek(); this.meds(l.some(x => x.id === m.id) ? l.map(x => x.id === m.id ? m : x) : [...l, m]); this.arm(); }, delMed(m) { this.meds(this.meds.peek().filter(x => x.id !== m.id)); this.arm(); },
-  arm() { Object.keys(Timers.m).filter(k => k.startsWith('med')).forEach(k => Timers.cancel(k)); this.meds.peek().filter(m => m.on).forEach(m => m.minutes.slice(0, 12).forEach((x, i) => { let t = Day.at(Day.today(), Math.trunc(x / 60), x % 60); if (t <= Date.now()) t = Day.at(Day.add(Day.today(), 1), Math.trunc(x / 60), x % 60); Timers.at(`med${m.id}${i}`, t, () => { if (!this.isTaken(m, x)) Notes.post('💊 ' + m.name, m.dose ? `Zeit für ${m.name}: ${m.dose}` : `Zeit für ${m.name}.`, `med${m.id}${i}`); setTimeout(() => this.arm(), 61000); }); })); },
-  isTaken(m, x) { const t = this.taken()[`${m.id}-${x}`]; return !!t && Day.isToday(t); }, mark(m, x) { const k = `${m.id}-${x}`, t = { ...this.taken.peek() }; if (t[k] && Day.isToday(t[k])) delete t[k]; else t[k] = Date.now(); this.taken(t); },
+  saveMed(m) { m = { since: Day.today(), ...m }; const l = this.meds.peek(); this.meds(l.some(x => x.id === m.id) ? l.map(x => x.id === m.id ? m : x) : [...l, m]); this.arm(); }, delMed(m) { this.meds(this.meds.peek().filter(x => x.id !== m.id)); this.arm(); },
+  arm() { Object.keys(Timers.m).filter(k => k.startsWith('med')).forEach(k => Timers.cancel(k)); this.meds.peek().filter(m => m.on).forEach(m => m.minutes.slice(0, 12).forEach((x, i) => { let t = Day.at(Day.today(), Math.trunc(x / 60), x % 60); if (t <= Date.now()) t = Day.at(Day.add(Day.today(), 1), Math.trunc(x / 60), x % 60); Timers.at(`med${m.id}${i}`, t, () => { const s = untrack(() => this.stock(m)); if (!this.isTaken(m, x)) Notes.post('💊 ' + m.name, (m.dose ? `Zeit für ${m.name}: ${m.dose}` : `Zeit für ${m.name}.`) + (s?.low ? `\n${s.text}.` : ''), `med${m.id}${i}`); setTimeout(() => this.arm(), 61000); }); })); },
+key: (m, x) => `${m.id}-${x}`,
+  /** Am Tag von day genommen? */
+  isTaken(m, x, day = Date.now()) { return (this.log()[Day.key(day)] || []).includes(this.key(m, x)); },
+  mark(m, x) { this.setTaken(m, x, !untrack(() => this.isTaken(m, x))); },
+  setTaken(m, x, on, day = Date.now()) {
+    if (untrack(() => this.isTaken(m, x, day)) === on) return; const d = Day.key(day), k = this.key(m, x), l = { ...this.log.peek() }, first = Day.key(Day.add(Date.now(), -60));
+    l[d] = on ? [...(l[d] || []), k] : l[d].filter(y => y !== k); this.log(Object.fromEntries(Object.entries(l).filter(([q, v]) => q >= first && v.length)));
+    /* Die Packung zählt mit, Zurücknehmen legt die Tabletten wieder hinein */
+    if (this.meds.peek().some(y => y.id === m.id && y.stock != null)) this.meds(this.meds.peek().map(y => y.id === m.id && y.stock != null ? { ...y, stock: Math.max(0, Math.round((y.stock + (on ? -1 : 1) * (y.per || 1)) * 1000) / 1000) } : y));
+  },
+  /** Vorrat, null = wird nicht mitgezählt */
+  stock(m) { return m.stock == null ? null : medStock(m.stock, m.per || 1, m.minutes.length, m.minutes.filter(x => !this.isTaken(m, x)).length); },
+  /** Die letzten 7 Tage, der älteste zuerst: [genommen, geplant]. null = da gab es das Medikament hier noch nicht. Heute zählt nur, was schon fällig oder genommen ist. */
+  week(m, now = Date.now()) { return Array.from({ length: 7 }, (_, i) => { const day = Day.add(now, i - 6), had = Math.min(m.minutes.length, (this.log()[Day.key(day)] || []).filter(k => k.startsWith(m.id + '-')).length); return day < (m.since || 0) && !had ? null : [had, i < 6 ? m.minutes.length : m.minutes.filter(x => x <= Day.minute(now) || this.isTaken(m, x, now)).length]; }); },
 };
+/* Bei älteren Einträgen zählt der Verlauf ab heute */
+if (Well.meds.peek().some(m => !m.since)) Well.meds(Well.meds.peek().map(m => m.since ? m : { ...m, since: Day.today() }));
 /** Blutdruck-Tagebuch: bewusst ohne Bewertung, DigiFit ist kein Medizinprodukt */
 const Bp = {
   list: fileSig('bp-diary.json', []),
