@@ -10,7 +10,7 @@ const Disc = {
   km(km) { Discover.where({ ...Discover.where.peek(), km }); this.shown(20); if (this.center.peek()) this.load(); },
   async load() { const n = ++this.run, c = this.center.peek(); this.spots(null); this.note(''); try { const l = await Discover.near(c.lat, c.lon, Discover.where.peek().km); if (n === this.run) this.spots(l); } catch { if (n === this.run) this.note(OFFLINE); } },
 };
-const KMS = [2, 5, 10, 25];
+const KMS = [5, 10, 25, 50];
 const OFFLINE = 'Die Orte konnten nicht geladen werden. Bist du mit dem Internet verbunden?';
 const HChips = (...k) => h('div.hchips', ...k), FilterChip = (t, on, f, color) => h('button.fchip', { class: on ? 'on' : '', 'aria-pressed': String(on), onclick: f, style: color ? { '--c': color } : null, type: 'button' }, t);
 const Ext = (t, href, o = {}) => h('a.btn', { href, class: o.filled ? 'filled' : '', target: /^http/.test(href) ? '_blank' : null, rel: 'noopener noreferrer' }, t);
@@ -24,7 +24,7 @@ function DiscoverPage() {
 function SearchTab() {
   const q = Field('Was suchst du? Z. B. Zahnarzt', { value: Disc.q.peek(), max: 60, type: 'search', oninput: v => { Disc.q(v); Disc.shown(20); }, ondone: () => q.blur() });
   const plz = Field('Deine PLZ', { value: Disc.gps.peek() ? '' : Disc.plz.peek() || '', max: 5, oninput: v => { const p = v.replace(/\D/g, ''); if (p !== v) plz.value = p; Disc.look(p); } }); plz.inputMode = 'numeric'; effect(() => { const g = Disc.gps(); plz.placeholder = g ? 'Dein Standort' : 'Deine PLZ'; if (g) plz.value = ''; });
-  return [Panel(q, h('div.inrow', plz, () => Btn('Standort', () => Disc.locate(), { active: Disc.gps() })), () => Segmented(KMS.map(k => k + ' km'), KMS.indexOf(Discover.where().km), i => Disc.km(KMS[i])), () => Disc.note() ? P(Disc.note(), 'amber') : P('Deine Suche bleibt in diesem Browser. Geladen wird nur die Liste für deine Gegend, etwa 50 km groß.')), dyn(Results)];
+  return [Panel(q, h('div.inrow', plz, () => Btn('Standort', () => Disc.locate(), { active: Disc.gps() })), () => Segmented(KMS.map(k => k + ' km'), KMS.indexOf(Discover.where().km), i => Disc.km(KMS[i])), () => Disc.note() ? P(Disc.note(), 'amber') : P('Deine Suche bleibt in diesem Browser. Geladen werden nur die Listen für deine Gegend.')), dyn(Results)];
 }
 function Results() {
   const cat = Discover.cat(), g = Disc.group(), q = Disc.q(), c = Disc.center(), spots = Disc.spots(), km = Discover.where().km, look = GROUP_LOOK[g];
@@ -34,7 +34,7 @@ function Results() {
   const kinds = [...n].sort((a, b) => b[1] - a[1]).map(x => x[0]), kind = Disc.kind(), hits = kind < 0 ? all : all.filter(s => s.kinds.includes(kind)), shown = Disc.shown();
   return [HChips(FilterChip('Alles', !g, () => Disc.pick('')), cat.gruppen.map(x => FilterChip(x.titel, x.id === g, () => Disc.pick(x.id === g ? '' : x.id), GROUP_LOOK[x.id][1]))), g === 'arzt' ? P('Im Notfall wähle die 112. Praxis zu? Dann hilft die 116117.', 'txt') : null,
     !c ? (Disc.note() ? null : P('Gib oben deine PLZ ein oder tippe auf „Standort“.', 'amber')) : [kinds.length > 1 ? HChips(kinds.map(k => FilterChip(cat.arten[k].titel, k === kind, () => { Disc.kind(k === kind ? -1 : k); Disc.shown(20); }, look[1]))) : null,
-      !spots ? (Disc.note() ? null : P('Ich suche …')) : !hits.length ? [P(`Im Umkreis von ${km} km ist dazu nichts eingetragen.`), km < 25 ? Btn('Bis 25 km suchen', () => Disc.km(25)) : null] : [P((hits.length === 1 ? '1 Treffer' : nf(hits.length) + ' Treffer, der nächste zuerst') + (Disc.gps() ? '' : `. Gemessen ab der Mitte von ${Disc.plz()}.`)), Card({ class: 'dlist' }, hits.slice(0, shown).map(s => SpotRow(s, cat, g, kind))), hits.length > shown ? Btn('Mehr zeigen', () => Disc.shown(shown + 20)) : null],
+      !spots ? (Disc.note() ? null : P('Ich suche …')) : !hits.length ? [P(`Im Umkreis von ${km} km ist dazu nichts eingetragen.`), km < 50 ? Btn('Bis 50 km suchen', () => Disc.km(50)) : null] : [P((hits.length === 1 ? '1 Treffer' : nf(hits.length) + ' Treffer, der nächste zuerst') + (Disc.gps() ? '' : `. Gemessen ab der Mitte von ${Disc.plz()}.`)), Card({ class: 'dlist' }, hits.slice(0, shown).map(s => SpotRow(s, cat, g, kind))), hits.length > shown ? Btn('Mehr zeigen', () => Disc.shown(shown + 20)) : null],
       g === 'arzt' ? Panel(P('Abends, nachts und am Wochenende hilft der ärztliche Bereitschaftsdienst unter 116117. Dort gibt es auch Termine bei Fachärzten.', 'txt'), h('div.grid2.tight', Ext('116117 anrufen', 'tel:116117'), Ext('Termin online', 'https://www.116117.de'))) : null, SourceNote()]];
 }
 const SourceNote = () => [P('Freiwillige tragen diese Orte ein, manches fehlt oder ist veraltet. Ruf am besten vorher an.'), h('a.fine.dsource', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener noreferrer' }, `Stand ${Discover.cat.peek().stand.split('-').reverse().map(Number).join('.')}, © OpenStreetMap-Mitwirkende`)];
