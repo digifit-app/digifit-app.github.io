@@ -66,7 +66,7 @@ function ShoppingPage() {
 /** Rezepte, deren Zutaten auf der Liste stehen */
 const ListRecipes = () => dyn(() => { const M = MealPlans, l = M.recipes().filter(r => r.onList); return l.length ? Panel(L2('Rezepte auf der Liste'), h('div', l.map(r => h('div.checkrow', h('span.cr', h('span.grow.crn', r.title), h('span.cra', persons(r.serves))), h('button.x', { type: 'button', 'aria-label': r.title + ' von der Liste nehmen', onclick: () => { M.setRecipe({ ...r, onList: false }); undoable('Von der Liste genommen', () => M.setRecipe(r)); } }, icon('close', 18)))))) : null; });
 /** Knöpfe unter der Liste */
-const ShopMore = () => [() => { const n = bought().length; return n ? Btn(`Eingekauftes in den Vorrat (${n})`, () => Router.open('VORRAT'), { filled: true }) : null; }, () => Btn(Offers.list().length ? 'Wo was kaufen' : 'Angebote aus deinen Märkten', () => Router.open('ANGEBOTE')), Btn('Rezepte', () => Router.open('REZEPTE')), () => MealPlans.week() ? null : Btn('Woche planen', () => Router.open('ESSENSPLAN')), ShareToZentrale()];
+const ShopMore = () => [() => { const n = bought().length; return n ? Btn(`Eingekauftes in den Vorrat (${n})`, () => Router.open('VORRAT'), { filled: true }) : null; }, () => Offers.list().length ? Btn('Wo was kaufen', () => Router.open('ANGEBOTE')) : null, Btn('Rezepte', () => Router.open('REZEPTE')), () => MealPlans.week() ? null : Btn('Woche planen', () => Router.open('ESSENSPLAN')), ShareToZentrale()];
 /** Feld zum Dazuschreiben und darunter, was man oft kauft. add: Text eintragen, names: was offen auf der Liste steht */
 function ShopAdd(hint, add, names) {
   // seen: Was beim Öffnen oder seitdem auf der Liste stand, wird erst beim nächsten Mal wieder vorgeschlagen, sonst rutscht beim Abhaken alles nach unten

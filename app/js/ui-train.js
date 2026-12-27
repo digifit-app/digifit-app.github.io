@@ -31,7 +31,7 @@ function TrainWeeks() {
     Panel(P0.weeks > 1 ? Stepper('Woche', week.peek() + 1, '', v => week(v - 1), { min: 1, max: P0.weeks, fmt: v => `${v} von ${P0.weeks}` }) : null, () => { const p = TrainPlans.plan(), w = week(), l = TrainPlans.sessions(p, w); return [P(about(p, w)), Bar(l.filter(s => isDone(p, w, s)).length / Math.max(1, l.length))]; }),
     () => { const p = TrainPlans.plan(), w = week(); return h('div.grid2', TrainPlans.sessions(p, w).map(s => Line(p, w, s))); },
     P0.note ? P(P0.note) : null, () => { const m = TrainPlans.missing(TrainPlans.plan(), TrainPlans.prefs()); return m.length ? P(`Noch nicht dabei: ${m.join(', ')}. Dafür reichen die Tage nicht oder es fehlen Geräte.`) : null; },
-    () => Plans.s().activeId !== 'kt' && !over ? Btn('Diesen Plan fortsetzen', () => Plans.resume('kt'), { filled: true }) : null, Btns(Btn('Vorlieben und neuer Plan', () => Nav.open('TRAINPREFS')), Btn('Andere Trainingspläne', () => Router.open('PLAN'))), SafetyNote()];
+    () => Plans.s().activeId !== 'kt' && !over ? Btn('Diesen Plan fortsetzen', () => Plans.resume('kt'), { filled: true }) : null, Btn('Vorlieben und neuer Plan', () => Nav.open('TRAINPREFS')), SafetyNote()];
 }
 
 // ------------------------------------------------------------ Einheit

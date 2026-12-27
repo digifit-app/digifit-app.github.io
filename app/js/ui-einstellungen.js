@@ -67,6 +67,9 @@ const SETTINGS = [
       setLink('Einführung noch einmal ansehen', 'tour hilfe erster start', '', () => Intro()),
     ]],
   ] },
+  { id: 'BEREICHE', title: 'Meine Bereiche', sub: 'Ausblenden, was du nicht brauchst', icon: 'grid_view', color: '#8E6BFF', note: 'Was du ausschaltest, verschwindet aus dem Menü und von der Startseite. Deine Daten bleiben, Erinnerungen laufen weiter, und über die Suche findest du alles wieder.', blocks: [
+    ['Das brauche ich', [setting('Meine Bereiche', 'ausblenden einblenden verstecken menü aufräumen weniger übersichtlich anpassen training essen coach freunde zyklus medikamente fluselo', AreaSwitches)]],
+  ] },
   { id: 'HINWEISE', title: 'Mitteilungen und Erinnerungen', head: 'Mitteilungen', sub: 'Puls, Schlaf, Schrittziel, Blutdruck, Vorrat', icon: 'notifications', color: Hue.pulse, note: 'Mitteilungen kommen nur, solange DigiFit im Browser offen ist.', blocks: [
     ['Puls', [
       setNote('Hoher Puls', 'warnung herz grenze bpm', 'highHR', () => setStep('Grenze', Notes.s, 'highHRLimit', 'BPM', { min: 90, max: 200, step: 5 })),
@@ -194,7 +197,7 @@ function SettingsPage() {
   return [box, () => {
     if (q().trim()) { const hits = findSettings(q()); return hits.length ? hits.map(([a, items]) => [Sect(a.title), Panel(items.map(s => untrack(s.row)))]) : P('Nichts gefunden. Versuch ein anderes Wort, z. B. „Mitteilungen“ oder „Uhr“.'); }
     return [Panel(AreaRow('account_circle', DEST.KONTO.color, 'Konto', () => DEMO ? 'Vorführung' : Cloud.session()?.email || 'Nicht angemeldet', () => Router.open('KONTO')), AreaRow('workspace_premium', DEST.PRO.color, 'DigiFit Pro', () => Pro.describe(), () => Router.open('PRO'))),
-      group(['ICH', 'AUSSEHEN', 'HINWEISE', 'UHR']), group(['TRAINING', 'ESSEN', 'GESUNDHEIT']), group(['PRIVAT', 'DATEN', 'APP'])];
+      group(['ICH', 'AUSSEHEN', 'BEREICHE', 'HINWEISE', 'UHR']), group(['TRAINING', 'ESSEN', 'GESUNDHEIT']), group(['PRIVAT', 'DATEN', 'APP'])];
   }];
 }
 const SettingsAreaPage = id => { const a = setArea(id); return [a.note ? P(a.note, 'dim') : null, a.blocks.map(([head, items, note]) => [Sect(head), Panel(items.map(s => s.row())), note ? setHint(note) : null])]; };

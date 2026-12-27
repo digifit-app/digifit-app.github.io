@@ -7,9 +7,9 @@ const TodayList = {
     return TodayRules.items({
       now, meds: Well.meds().filter(m => m.on).flatMap(m => m.minutes.map(t => ({ name: m.name, dose: m.dose, minute: t, taken: Well.isTaken(m, t) }))),
       bp: bp.on ? { minutes: bp.minutes, done: Bp.list().filter(e => Day.isToday(e.date)).map(e => Day.minute(e.date)) } : null,
-      train: n?.date && Day.start(n.date) <= today ? { title: n.title, late: Day.between(n.date, today) } : null,
-      meals: i == null ? [] : w.meals.filter(m => m.day === i).map(m => ({ meal: mealKind(m.meal).toLowerCase(), title: m.title, eaten: MealPlans.isEaten(m, foods) })),
-      pantry: Pantry.state().items.map(x => ({ name: x.name, left: Pantry.left(x) })),
+      train: n?.date && Day.start(n.date) <= today && !Areas.hidden('KIPLAN') ? { title: n.title, late: Day.between(n.date, today) } : null,
+      meals: i == null || Areas.hidden('ESSENSPLAN') ? [] : w.meals.filter(m => m.day === i).map(m => ({ meal: mealKind(m.meal).toLowerCase(), title: m.title, eaten: MealPlans.isEaten(m, foods) })),
+      pantry: Areas.hidden('VORRAT') ? [] : Pantry.state().items.map(x => ({ name: x.name, left: Pantry.left(x) })),
     });
   },
   /** Alle Medikamente dieser Uhrzeit als genommen eintragen */
