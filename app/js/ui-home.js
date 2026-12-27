@@ -120,9 +120,9 @@ function FolderOverlay(id) {
 function AddToHome(page) {
   const q = sig(''), size = sig(1), names = [['Herz', 'puls'], ['Coach-Leiste', 'frag ki'], ...Object.values(WIDGETS).map(w => [w[0], '']), ...searchable().map(d => [DEST[d].title, DEST[d].kw])],
     /* Widgets und Symbole zusammen suchen, damit Tippfehler nur zählen, wenn sonst nichts passt */
-    first = 2 + Object.keys(WIDGETS).length, on = i => i === 1 ? !Areas.hidden('COACH') : i < first ? i === 0 || !Areas.hidden(Object.values(WIDGETS)[i - 2][2]) : Areas.menu([searchable()[i - first]]).length > 0,
-    /* Ohne Suchwort nur, was auch im Menü steht */
-    found = pick(() => q().trim() ? Finder.find(q(), names) : names.map((_, i) => i).filter(on)), hit = i => found().includes(i);
+    first = 2 + Object.keys(WIDGETS).length, target = i => i === 0 ? null : i === 1 ? 'COACH' : i < first ? Object.values(WIDGETS)[i - 2][2] : searchable()[i - first], on = i => !Areas.hidden(target(i)),
+    /* Ausgeblendetes wäre auf der Startseite nicht zu sehen. Einzelne Reiter wie „Vorrat“ stehen erst beim Suchen da. */
+    found = pick(() => q().trim() ? Finder.find(q(), names).filter(on) : names.map((_, i) => i).filter(i => on(i) && (i < first || AreaRules.main(target(i)) === target(i)))), hit = i => found().includes(i);
   overlay('full', close => { const add = i => { HomeStore.add(i, page); close(); }; return h('div.overin', h('div.ohead', h('h1', 'Hinzufügen'), RoundBtn('close', 'Schließen', close)), SearchBox('Widgets und Symbole suchen', q), Sect('Widgets'), () => h('div.pills', [1, 2, 3].map(s => Pill(SIZES[s], () => size(s), { filled: size() === s }))), () => { const s = size(), g = []; if (hit(0)) g.push(['Herz', 'favorite', () => ({ id: uuid(), kind: 'heart', size: Math.max(2, s), apps: [] })]); if (hit(1)) g.push(['Coach-Leiste', 'auto_awesome', () => ({ id: uuid(), kind: 'coach', size: 1, apps: [] })]); Object.entries(WIDGETS).forEach(([k, w], i) => { if (hit(i + 2)) g.push([w[0], w[1], () => HomeStore.w(k, s)]); }); return h('div.gallery', g.map(([t, ic, f]) => h('button.glass', { onclick: () => add(f()), type: 'button' }, icon(ic, 24), h('b', t), h('small', '+ ' + SIZES[s])))); }, Sect('Symbole'), () => IconGrid(found().filter(i => i >= first).map(i => searchable()[i - first]), d => add(HomeStore.app(d)))); });
 }
 const searchable = () => Object.keys(DEST).filter(d => !d.startsWith('F_'));

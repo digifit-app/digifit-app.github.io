@@ -12,12 +12,12 @@ const GoodLog = {
   /** null löscht den Eintrag, eine leere Liste heißt „Nichts davon“ */
   put(d, tags) { this.s([...this.s.peek().filter(e => e.d !== d), ...(tags ? [{ d, tags }] : [])].sort((a, b) => a.d - b.d).slice(-400)); },
   toggle(d, tag) { const old = this.s.peek().find(e => e.d === d)?.tags || [], n = old.includes(tag) ? old.filter(t => t !== tag) : [...old, tag]; this.put(d, n.length ? n : null); },
-  /** Schlaf, Ruhepuls, Stimmung und Energie je Tag. Eine Nacht zählt zu dem Tag, an dem man aufwacht. */
+  /** Schlaf, Ruhepuls, Stimmung und Energie je Tag (Energie 0 = nicht angegeben). Eine Nacht zählt zu dem Tag, an dem man aufwacht. */
   next() {
     const o = {}, at = (t, v) => { const d = dayNumber(t); o[d] = { ...o[d], ...v }; };
     // Unter 2 Stunden fehlt meist der größte Teil der Nacht
     by(Watch.history().sleep.filter(s => s.stage !== 'AWAKE'), nightOf).forEach((l, n) => { const m = sum(l, s => s.end - s.start) / 6e4; if (m >= 120) at(+n, { sleep: m }); });
-    Watch.liveLog().restingHR.forEach(r => { if (r.v > 0) at(r.t, { pulse: r.v }); }); Well.moods().forEach(m => at(m.date, { mood: m.mood, energy: m.energy })); return o;
+    Watch.liveLog().restingHR.forEach(r => { if (r.v > 0) at(r.t, { pulse: r.v }); }); Well.moods().forEach(m => at(m.date, { mood: m.mood, energy: m.energy || null })); return o;
   },
 };
 /** Auf der Seite Stimmung: antippen, was am Tag war, darunter die Ergebnisse */
