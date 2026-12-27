@@ -10,7 +10,7 @@ const Transfer = {
   /** Bleiben hier: Anmeldung, Einwilligungen, Pro, gekoppelte Geräte und was nur zu diesem Browser gehört */
   STAY: ['alarmStore', 'alarms', 'cloud', 'consent', 'days', 'fctoken', 'fluseloLinked', 'mealshare', 'moderation', 'plan', 'session', 'today', 'transfer', 'watchName'],
   /** Gerade laufende Trainings */
-  STAY_FILES: ['run-active.json', 'workout-active.json'], NAME: /^[a-z0-9-]{1,40}\.json$/,
+  STAY_FILES: ['run-active.json', 'workout-active.json', 'family-list.json'], NAME: /^[a-z0-9-]{1,40}\.json$/,
   Problem: class extends Error { },
   meta: () => Store.load('p.transfer', {}), setMeta(o) { Store.save({ ...this.meta(), ...o }, 'p.transfer'); },
   fileName: () => `DigiFit-Umzug-${Day.key(Date.now())}.digifit`,

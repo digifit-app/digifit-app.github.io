@@ -2,7 +2,7 @@
 'use strict';
 const GREENS = ['#5FD068', '#16805A'], dMonth = t => dt(t, { day: 'numeric', month: 'long' }), dLong = t => dt(t, { weekday: 'long', day: 'numeric', month: 'long' });
 /** Offene Einträge der Einkaufsliste, zeichnet sich mit */
-const openItems = () => MealPlans.open(MealPlans.week(), MealPlans.shop(), MealPlans.recipes());
+const openItems = () => FamilyList.mine() ? FamilyList.open() : MealPlans.open(MealPlans.week(), MealPlans.shop(), MealPlans.recipes());
 const listButton = filled => () => { const n = openItems(); return Btn(n ? `Einkaufsliste (${n} offen)` : 'Einkaufsliste', () => Router.open('EINKAUF'), { filled }); };
 /** Karte auf der Seite „Ernährung“ */
 const MealPlanCard = () => dyn(() => {
@@ -51,18 +51,26 @@ function MealPrefsPage() {
 }
 // ------------------------------------------------------------ Einkaufsliste
 function ShoppingPage() {
+  FamilyList.probe(); const both = sig(0);
+  // Liegt die eigene Liste dabei, reicht die gemeinsame. Sonst lässt sich umschalten.
+  return () => { const F = FamilyList, on = F.on(), mine = F.mine(), t = both(); return untrack(() => !on ? OwnShopping() : [mine ? null : Segmented(['Gemeinsam', 'Nur meine'], t, both), mine || !t ? [FamilyShopping(), mine ? ListRecipes() : null, ShopMore()] : OwnShopping()]); };
+}
+/** Rezepte, deren Zutaten auf der Liste stehen */
+const ListRecipes = () => dyn(() => { const M = MealPlans, l = M.recipes().filter(r => r.onList); return l.length ? Panel(L2('Rezepte auf der Liste'), h('div', l.map(r => h('div.checkrow', h('span.cr', h('span.grow.crn', r.title), h('span.cra', persons(r.serves))), h('button.x', { type: 'button', 'aria-label': r.title + ' von der Liste nehmen', onclick: () => { M.setRecipe({ ...r, onList: false }); undoable('Von der Liste genommen', () => M.setRecipe(r)); } }, icon('close', 18)))))) : null; });
+/** Knöpfe unter der Liste */
+const ShopMore = () => [() => { const n = bought().length; return n ? Btn(`Eingekauftes in den Vorrat (${n})`, () => Router.open('VORRAT'), { filled: true }) : null; }, () => Btn(Offers.list().length ? 'Wo was kaufen' : 'Angebote aus deinen Märkten', () => Router.open('ANGEBOTE')), Btn('Rezepte', () => Router.open('REZEPTE')), () => MealPlans.week() ? null : Btn('Woche planen', () => Router.open('ESSENSPLAN')), ShareToZentrale()];
+function OwnShopping() {
   const M = MealPlans, f = Field('Selbst etwas hinzufügen', { max: 80, ondone: () => add() }), add = () => { M.addOwn(f.value); f.value = ''; };
-  const hint = n => { const s = Pantry.has(n, Pantry.state()), o = Offers.best(n, Offers.list()); return [s ? 'Noch im Vorrat' + (s.amount ? ': ' + s.amount : '') : '', o ? Offers.line(o) : ''].filter(Boolean).join('\n'); };
   return [() => {
     const w = M.week(), s = M.shop(), r = M.recipes(), all = M.items(w, r).length + s.own.length, open = M.open(w, s, r); if (!all) return P('Noch nichts auf der Liste. Plane eine Woche, hol dir ein Rezept oder schreib selbst etwas dazu.');
     return Panel(h('b.t20', open ? `Noch ${open} von ${all}` : 'Alles erledigt'), Bar((all - open) / all, hue(Hue.food), { h: 8 }), w ? P(`Wochenplan für ${persons(w.people)}, ${dMonth(w.start)} bis ${dMonth(M.day(w, 6))}. Hake auch ab, was du schon zu Hause hast.`) : null);
   }, h('div.inrow', f, AddBtn('Eintrag', add)),
-  () => { const l = M.recipes().filter(r => r.onList); return l.length ? Panel(L2('Rezepte auf der Liste'), h('div', l.map(r => h('div.checkrow', h('span.cr', h('span.grow.crn', r.title), h('span.cra', persons(r.serves))), h('button.x', { type: 'button', 'aria-label': r.title + ' von der Liste nehmen', onclick: () => { M.setRecipe({ ...r, onList: false }); undoable('Von der Liste genommen', () => M.setRecipe(r)); } }, icon('close', 18)))))) : null; },
-  () => { const s = M.shop(); return s.own.length ? Panel(L2('Von dir'), h('div', s.own.map(o => CheckRow(o.name, '', o.done, () => M.checkOwn(o), { note: o.done ? '' : hint(RecipeText.ingredient(o.name)?.name || o.name), remove: () => { M.removeOwn(o); undoable(o.name + ' entfernt', () => M.own(() => s.own)); } })))) : null; },
-  () => { const l = M.items(M.week(), M.recipes()), s = M.shop(); return M.CATS.map(([id, name]) => { const g = l.filter(i => i.cat === id); return g.length ? Panel(L2(name), h('div', g.map(i => { const on = s.checked.includes(M.key(i)); return CheckRow(i.name, i.amount, on, () => M.check(i), { note: on ? '' : hint(i.name) }); }))) : null; }); },
-  () => { const n = bought().length; return n ? Btn(`Eingekauftes in den Vorrat (${n})`, () => Router.open('VORRAT'), { filled: true }) : null; }, () => Btn(Offers.list().length ? 'Wo was kaufen' : 'Angebote aus deinen Märkten', () => Router.open('ANGEBOTE')),
-  () => openItems() ? Btn('Liste teilen', async () => { const t = M.shareText(M.week.peek(), M.shop.peek(), M.recipes.peek()); try { if (navigator.share) return await navigator.share({ title: 'Einkaufsliste', text: t }); } catch (e) { if (e.name === 'AbortError') return; } navigator.clipboard.writeText(t).then(() => toast('Liste kopiert. Du kannst sie jetzt einfügen.'), () => download('Einkaufsliste.txt', t)); }, { filled: true }) : null,
-  Btn('Rezepte', () => Router.open('REZEPTE')), () => M.week() ? null : Btn('Woche planen', () => Router.open('ESSENSPLAN')), ShareToZentrale()];
+  ListRecipes(),
+  () => { const s = M.shop(); return s.own.length ? Panel(L2('Von dir'), h('div', s.own.map(o => CheckRow(o.name, '', o.done, () => M.checkOwn(o), { note: o.done ? '' : shopHint(RecipeText.ingredient(o.name)?.name || o.name), remove: () => { M.removeOwn(o); undoable(o.name + ' entfernt', () => M.own(() => s.own)); } })))) : null; },
+  () => { const l = M.items(M.week(), M.recipes()), s = M.shop(); return M.CATS.map(([id, name]) => { const g = l.filter(i => i.cat === id); return g.length ? Panel(L2(name), h('div', g.map(i => { const on = s.checked.includes(M.key(i)); return CheckRow(i.name, i.amount, on, () => M.check(i), { note: on ? '' : shopHint(i.name) }); }))) : null; }); },
+  () => FamilyList.on() || !FamilyList.ready() ? null : Btn('Mit der Familie teilen', () => Nav.open('FAMILIE'), { filled: true }),
+  () => M.open(M.week(), M.shop(), M.recipes()) ? Btn('Als Text verschicken', async () => { const t = M.shareText(M.week.peek(), M.shop.peek(), M.recipes.peek()); try { if (navigator.share) return await navigator.share({ title: 'Einkaufsliste', text: t }); } catch (e) { if (e.name === 'AbortError') return; } navigator.clipboard.writeText(t).then(() => toast('Liste kopiert. Du kannst sie jetzt einfügen.'), () => download('Einkaufsliste.txt', t)); }) : null,
+  ShopMore()];
 }
 /** Schalter: Zutaten des Wochenplans für die Einkaufsliste der Zentrale hochladen */
 function ShareToZentrale() {
