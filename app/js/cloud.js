@@ -175,7 +175,7 @@ const Backup = {
   toFile() { download(`DigiFit-Sicherung-${Day.key(Date.now())}.json`, JSON.stringify(this.build()), 'application/json'); },
   async fromFile() { const [f] = await pickFiles('.json,application/json'); if (!f) return; try { const n = this.apply(JSON.parse(await f.text())); Store.frozen = true; toast(`${n} Bereiche wiederhergestellt.`); setTimeout(() => location.reload(), 900); } catch { this.status('Diese Datei ist keine Sicherung der DigiFit-Web-Version.'); } },
   /** Auch die Daten der alten Web-Version (zeus_…), sonst übernimmt der nächste Start sie wieder */
-  async wipe() { await Transfer.forgetUndo(); Store.names().forEach(n => Store.del(n)); if (!Store.memory) Object.keys(localStorage).filter(k => k.startsWith('zeus_')).forEach(k => localStorage.removeItem(k)); Store.frozen = true; location.reload(); },
+  async wipe() { await Transfer.forgetUndo(); await ProgressPhotos.wipe(); Store.names().forEach(n => Store.del(n)); if (!Store.memory) Object.keys(localStorage).filter(k => k.startsWith('zeus_')).forEach(k => localStorage.removeItem(k)); Store.frozen = true; location.reload(); },
 };
 const Social = {
   METRICS: [['steps', 'Schritte'], ['kcal', 'kcal'], ['distance_m', 'Distanz'], ['workout_minutes', 'Minuten']], shareFeed: pref('feedShare', false), liveShare: pref('liveShare', false),

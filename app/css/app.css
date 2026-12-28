@@ -402,3 +402,8 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 /* Zusammengelegte Seiten: Reiter unter der Überschrift. „Meine Bereiche“: Zeichen links vom Schalter. */
 .ptabs{display:flex;gap:4px;margin:-6px 0 2px;border-bottom:1px solid rgba(128,128,128,.28)}.ptabs button{flex:1;min-height:46px;padding:0 4px;color:var(--dim);font-size:calc(16px*var(--fs));font-weight:500;border-bottom:3px solid transparent;margin-bottom:-1px}.ptabs button.on{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
 .arearow{display:flex;gap:12px;align-items:flex-start}
+/* Körpermaße und Fortschrittsfotos */
+.measure{display:grid;grid-template-columns:minmax(min-content,1fr) minmax(0,8em) auto;gap:10px;align-items:center;font-size:calc(16px*var(--fs))}.measure .field{width:100%;min-width:0}
+.compare{display:flex;gap:10px;justify-content:center}.shot,.thumb{padding:0;border:2px solid transparent;border-radius:16px;overflow:hidden;background:var(--fill);color:var(--text);text-align:center}.shot{display:flex;flex-direction:column;flex:1 1 0;min-width:0;max-width:340px}.shot.on,.thumb.on{border-color:var(--accent)}
+.shot img{display:block;width:100%;aspect-ratio:3/4;object-fit:contain}.shot small,.thumb small{display:block;padding:7px 4px;font-size:calc(13px*var(--fs));line-height:1.2}
+.shots{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.thumb{flex:none;width:92px}.thumb img{display:block;width:100%;height:104px;object-fit:cover}.thumb small{font-size:calc(11px*var(--fs))}[data-design=CYBER] .shot,[data-design=CYBER] .thumb{border-radius:4px}

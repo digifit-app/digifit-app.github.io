@@ -303,7 +303,7 @@ const Fasting = {
 };
 
 // ------------------------------------------------------------ Wohlbefinden (bleibt immer nur auf diesem Gerät)
-const LOCAL_ONLY = ['mood.json', 'cycle.json', 'meds.json', 'meds-taken.json', 'meds-log.json', 'arzttermin.json', 'bp-diary.json', 'body.json', 'labs.json', 'glucose.json', 'habits.json'];
+const LOCAL_ONLY = ['mood.json', 'cycle.json', 'meds.json', 'meds-taken.json', 'meds-log.json', 'arzttermin.json', 'bp-diary.json', 'body.json', 'labs.json', 'glucose.json', 'habits.json', 'measures.json'];
 /** Wie lange die Packung noch reicht. stock: Stück in der Packung, per: Stück je Einnahme, times: Einnahmen am Tag, open: davon heute noch offen.
  *  Gleiche Regeln wie Android (fitness/MedStock.kt) und iPhone, Testfälle: gesundheit/testfaelle.json */
 function medStock(stock, per, times, open, today = Day.today()) {
