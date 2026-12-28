@@ -27,3 +27,7 @@
 /* ---- Statistik: Tag antippen */
 .statcard .bars{cursor:pointer}.statcard .bars i.sel{outline:2px solid var(--text);outline-offset:1px}.statday{min-height:calc(20px*var(--fs))}
 .statsum2{text-align:right}.statsum2 b,.statsum2 small{display:block}
+/* ---- Schuhe und Zeitprognose */
+.shoe{display:flex;align-items:center;gap:12px;min-height:56px}.shoe b,.shoe small{display:block;overflow-wrap:anywhere;hyphens:auto}.shoe .bar{margin-top:6px}.shoe .shoekm{flex:none;font-family:var(--disp);font-variant-numeric:tabular-nums}
+.shoecard .exrow{border:0}.shoecard .right{text-align:right;flex:none}.shoecard .right b{font-family:var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}.shoename{display:block;overflow-wrap:anywhere;hyphens:auto}
+.forecast>div{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--fill)}.forecast>div:last-child{border:0}.forecast b,.forecast small{display:block}.forecast small{color:var(--dim)}.forecast .right{text-align:right;flex:none}.forecast .right b{font:700 calc(19px*var(--fs))/1.25 var(--disp);font-variant-numeric:tabular-nums}

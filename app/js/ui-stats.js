@@ -60,7 +60,7 @@ function StatsPage() {
         if (k === 'work') { const x = G(Workouts.list(), w => w.start); return days.map(d => Math.round(sum(x.get(d) || [], workSecs) / 60)); } if (k === 'sleep') { const x = G(hd.sleep.filter(s => s.stage !== 'AWAKE'), nightOf); return days.map(d => sum(x.get(d) || [], s => (s.end - s.start) / H)); }
         const x = G([...hd.hr, ...Watch.liveLog().hr], p => p.t); return days.map(d => { const l = (x.get(d) || []).map(p => p.v); return !l.length ? 0 : k === 'hr' ? avg(l) : l.reduce((a, b) => Math.min(a, b)); });
       })())));
-    }), () => Pro.active() ? null : P('Free zeigt die letzten 7 Tage. Mit Pro siehst du deinen ganzen Verlauf.')];
+    }), dyn(ForecastCard), () => Pro.active() ? null : P('Free zeigt die letzten 7 Tage. Mit Pro siehst du deinen ganzen Verlauf.')];
   /* Von „Meine Werte“ aus steht die angetippte Größe oben */
   return [start && start !== 'sleep' ? [stats, sleep] : [sleep, stats],
     Sect('Verlauf'), Panel(Btns(() => Btn('Verlauf holen', () => Watch.driver?.sync?.(), { disabled: Watch.ui().status !== 'CONNECTED' || !Watch.can('HISTORY') || Watch.ui().demo }), Btn('Export (CSV)', shareWatchCsv)), () => Bar(Watch.ui().sync), () => P(Watch.ui().syncInfo), () => { const u = Watch.ui(); return Watch.linked(u) && !u.caps.includes('HISTORY') ? P(u.caps.includes('BIND') ? 'Für Verlauf und Schlaf muss die Uhr gekoppelt sein (Uhr › Mit Uhr koppeln).' : 'Dieses Gerät hat keinen Speicher. Die App merkt sich den Live-Puls (1 Wert pro Minute).', 'amber') : null; })];
