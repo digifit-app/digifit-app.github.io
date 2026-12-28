@@ -24,7 +24,7 @@ const Cloud = {
   setSession(s) {
     const before = this.me; this.session(s); if (s?.userId === before) return;
     if (s) { const m = this.meta(); if (m.lastUser && m.lastUser !== s.userId && m['from_' + s.userId] == null) { const now = Date.now(); this.setMeta({ ['from_' + s.userId]: now }); this.switched(now); } this.setMeta({ lastUser: s.userId }); } else this.switched(null);
-    this.init(); Consent.reload(); Moderation.reload(); Backup.reload(); if (!s) Pro.clear();
+    this.init(); Consent.reload(); Moderation.reload(); Backup.reload(); Support.reset(); if (!s) Pro.clear();
   },
   takeOld(yes) { if (yes) this.setMeta({ ['from_' + this.me]: 0 }); this.switched(null); },
   async request(path, method = 'GET', body = null, o = {}) {

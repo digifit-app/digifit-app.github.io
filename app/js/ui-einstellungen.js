@@ -177,7 +177,7 @@ const SETTINGS = [
     ['Hilfe', [
       setPage('Anleitungen', 'hilfe verbinden schritt für schritt', 'ANLEITUNG'),
       setPage('Alle Funktionen', 'übersicht seiten liste', 'ALLE'),
-      setLink('Hilfe und Kontakt', 'support e-mail fragen problem', LEGAL.MAIL, () => { location.href = 'mailto:' + LEGAL.MAIL; }),
+      setPage('Support', 'hilfe kontakt ticket e-mail fragen problem fehler melden', 'SUPPORT', 'KI-Hilfe und Tickets ans Team'),
       setLink('System-Log teilen', 'fehler protokoll support', 'Hilft beim Finden von Fehlern mit der Uhr', shareWatchLog),
     ]],
     ['Rechtliches', [setPage('Impressum, Datenschutz und AGB', 'rechtliches lizenzen', 'RECHT')]],

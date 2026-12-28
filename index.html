@@ -94,6 +94,14 @@ tr:hover td{background:rgba(255,255,255,.035)}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
 .badge:empty{display:none}.badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:var(--pink);color:#fff;font-size:13px;line-height:20px;text-align:center}
 .snap{white-space:pre-wrap;font-size:14px;color:var(--dim);max-width:420px}
+/* Support */
+textarea{font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:rgba(0,0,0,.25);border:1px solid var(--edge);border-radius:16px;padding:12px 14px;width:100%;resize:vertical}
+textarea:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.sup{padding:0 20px}.sup[open]{padding-bottom:20px}.sup>summary{display:flex;align-items:center;gap:12px;padding:16px 0;cursor:pointer;list-style:none}.sup>summary::-webkit-details-marker{display:none}
+.sup>summary>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.sup>summary small{display:block;font-size:14px}.sup .mono{margin:0 0 12px;overflow-wrap:anywhere}
+.supmsg{max-width:680px;width:fit-content;padding:10px 14px;margin:8px 0;border-radius:16px;background:rgba(255,255,255,.08);white-space:pre-wrap;overflow-wrap:anywhere}.supmsg.team{margin-left:auto;background:rgba(46,139,255,.28)}.supmsg small{color:var(--dim);font-size:13px}
+.supchat{margin:8px 0}.supchat summary{cursor:pointer;color:var(--cyan);padding:6px 0}.supchat .snap{max-width:680px}
+.supfiles{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;white-space:normal}.supfiles img,.supfiles video{display:block;max-width:min(280px,100%);max-height:300px;border-radius:12px}
 /* Startseite: Drehscheibe wie das App-Menü */
 .wheel{position:relative;height:clamp(540px,78vh,760px);overflow:hidden;touch-action:none;user-select:none;outline:none;border-radius:28px}
 .wheel:focus-visible{box-shadow:0 0 0 2px var(--cyan)}
@@ -227,6 +235,7 @@ code.link{display:block;word-break:break-all;padding:10px;border-radius:12px;bac
       <button data-v="nutzer">Nutzer</button>
       <button data-v="routen">Routen</button>
       <button data-v="community">Community</button>
+      <button data-v="support">Support <span class="badge" id="bdSup"></span></button>
       <button data-v="meldungen">Meldungen <span class="badge" id="bdRep"></span></button>
       <button data-v="vertraege">Kündigungen <span class="badge" id="bdCon"></span></button>
       <button data-v="coach">Coach</button>
@@ -282,6 +291,14 @@ code.link{display:block;word-break:break-all;padding:10px;border-radius:12px;bac
     <div class="card glass scroll"><h2>Challenges</h2>
       <table class="stack" style="margin-top:10px"><thead><tr><th>Titel</th><th>Von</th><th>Wertung</th><th>Zeitraum</th><th>Teilnehmer</th><th>Status</th><th></th></tr></thead><tbody id="tChall"></tbody></table></div>
     <p class="dim" style="margin-top:14px">Live-Positionen werden hier bewusst nicht angezeigt.</p>
+  </section>
+
+  <section class="view" id="v-support">
+    <div class="head"><h1>Support</h1>
+      <div class="tools"><select id="supStatus" aria-label="Status" style="width:200px"><option value="1">Laufend</option><option value="0">Erledigt</option></select>
+      <button class="ghost" data-reload>Aktualisieren</button></div></div>
+    <p class="dim" style="margin-top:0">Was die KI-Hilfe nicht lösen konnte. Deine Antwort steht beim Nutzer in der App unter „Mehr › Support“, dazu bekommt er einen Hinweis per E-Mail. Erledigte Tickets löscht der Server nach einem Jahr.</p>
+    <div id="lSup"></div>
   </section>
 
   <section class="view" id="v-meldungen">
@@ -491,7 +508,7 @@ sb.auth.onAuthStateChange(ev => {
 });
 
 // ---------- Navigation ----------
-const VIEWS = ['start','uebersicht','nutzer','routen','community','meldungen','vertraege','coach','vorschau'];
+const VIEWS = ['start','uebersicht','nutzer','routen','community','support','meldungen','vertraege','coach','vorschau'];
 function route() {
   let v = location.hash.slice(1); if (!VIEWS.includes(v)) v = 'start';
   if (!me) { if (v === 'vorschau') previewOnly(); return; }
@@ -524,12 +541,14 @@ $('zoom').addEventListener('click', e => { if (e.target.id === 'zoom') $('zoom')
 
 // ---------- Daten ----------
 const LADEN = { stats: ['admin_stats', 'Übersicht'], users: ['admin_users', 'Nutzer'], routes: ['admin_routes', 'Routen'], ratings: ['admin_ratings', 'Bewertungen'], stats2: ['admin_stats2', 'Community'], feed: ['admin_feed', 'Beiträge'],
-  comments: ['admin_comments', 'Kommentare'], challenges: ['admin_challenges', 'Challenges'], offen: ['admin_reports', 'Meldungen'], reports: ['admin_reports', 'Meldungen'], contracts: ['admin_contract_requests', 'Kündigungen'], tasks: ['admin_stripe_tasks', 'Stripe-Aufgaben'], plans: ['admin_plans', 'Abos'] };
+  comments: ['admin_comments', 'Kommentare'], challenges: ['admin_challenges', 'Challenges'], offen: ['admin_reports', 'Meldungen'], reports: ['admin_reports', 'Meldungen'], contracts: ['admin_contract_requests', 'Kündigungen'], tasks: ['admin_stripe_tasks', 'Stripe-Aufgaben'], plans: ['admin_plans', 'Abos'], support: ['admin_support', 'Support'], supportZu: ['admin_support', 'Support'] };
+/** Gibt es erst ab Server-Migration 018 und 020 */
+const NEU = ['plans', 'support', 'supportZu'];
 async function loadAll(manual) {
-  const d = {}, fehlt = new Set(), arg = { offen: { p_status: 'open' }, reports: { p_status: $('repStatus').value || null } };
+  const d = {}, fehlt = new Set(), arg = { offen: { p_status: 'open' }, reports: { p_status: $('repStatus').value || null }, support: { p_open: true }, supportZu: { p_open: false } };
   await Promise.all(Object.entries(LADEN).map(async ([k, [fn, name]]) => {
     const r = await sb.rpc(fn, arg[k]).then(x => x, e => ({ error: e }));
-    if (!r.error) d[k] = r.data; else if (k !== 'plans' || r.error.code !== 'PGRST202') fehlt.add(name);   // admin_plans gibt es erst ab Server-Migration 018
+    if (!r.error) d[k] = r.data; else if (!NEU.includes(k) || r.error.code !== 'PGRST202') fehlt.add(name);
   }));
   // Fällt eine Abfrage aus, bleiben die anderen Bereiche sichtbar und der letzte Stand steht weiter da
   if (d.stats) stats = d.stats; if (d.users) users = d.users; if (d.plans) plans = new Map(d.plans.map(x => [x.id, x])); if (d.stats2) stats2 = d.stats2;
@@ -537,6 +556,7 @@ async function loadAll(manual) {
   if (d.routes) renderRoutes(d.routes, d.ratings || []);
   if (d.feed && d.comments && d.challenges) renderCommunity(stats2, d.feed, d.comments, d.challenges);
   if (d.offen) openReports = d.offen.length; if (d.reports) renderReports(d.reports, openReports);
+  if (d.support) support = d.support; if (d.supportZu) supportZu = d.supportZu; if (d.support || d.supportZu) renderSupport();
   if (d.contracts) renderContracts(d.contracts, d.tasks || []);
   renderStart();
   if (fehlt.size) toast(fehlt.size === new Set(Object.values(LADEN).map(x => x[1])).size ? 'Der Server ist gerade nicht erreichbar.' : 'Nicht geladen: ' + [...fehlt].join(', '), true); else if (manual) toast('Aktualisiert');
@@ -812,6 +832,58 @@ $('tRep').addEventListener('click', async e => {
   error ? toast(error.message, true) : (toast(a === 'dismiss' ? 'Meldung abgelehnt' : 'Erledigt'), loadAll());
 });
 
+// ---------- Support ----------
+const SKIND = { uhr: 'Uhr und Geräte', konto: 'Konto', abo: 'Abo und Bezahlen', fehler: 'Fehler in der App', frage: 'Frage', idee: 'Idee' };
+const SSTAT = { open: '<span class="tag a">offen</span>', answered: '<span class="tag g">beantwortet</span>', closed: '<span class="tag">erledigt</span>' };
+const PLAT = { web: 'Web-App', android: 'Android', ios: 'iPhone' };
+let support = [], supportZu = [];
+/** Aufgeklappte Tickets und angefangene Antworten überstehen das Aktualisieren */
+const supAuf = new Set(), supText = new Map(), supUrl = new Map();
+const supFiles = m => (m.files || []).length ? `<div class="supfiles">${m.files.map(f => `<div data-file="${esc(f.path)}" data-type="${esc(f.type)}" data-name="${esc(f.name || 'Anhang')}"><span class="dim">Anhang wird geladen …</span></div>`).join('')}</div>` : '';
+const supMsg = m => m.author === 'chat' ? `<details class="supchat"><summary>Gespräch mit der KI-Hilfe</summary><div class="snap">${esc(m.body)}</div></details>`
+  : `<div class="supmsg ${m.author}"><small>${m.author === 'team' ? 'Du' : 'Nutzer'} · ${esc(new Date(m.at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }))}</small><div>${esc(m.body)}</div>${supFiles(m)}</div>`;
+function renderSupport() {
+  $('bdSup').textContent = support.filter(t => t.status === 'open').length || '';
+  const list = $('supStatus').value === '1' ? support : supportZu;
+  $('lSup').innerHTML = list.length ? list.map(t => { const i = t.info || {}; return `<details class="glass card sup" data-id="${esc(t.id)}"${supAuf.has(t.id) ? ' open' : ''}>
+    <summary><span><b>${esc(t.subject)}</b><small class="dim">#${esc(t.nr)} · ${esc(SKIND[t.category] || t.category)} · ${esc(t.name || t.email)} · ${ago(t.updated_at)}</small></span>${SSTAT[t.status] || ''}</summary>
+    <p class="dim mono">${[t.email, t.plan === 'pro' ? 'Pro' : 'Free', PLAT[i.platform] || i.platform, i.version, i.device].filter(Boolean).map(esc).join(' · ')}</p>
+    ${t.messages.map(supMsg).join('')}
+    <label for="a-${esc(t.id)}">Deine Antwort</label><textarea id="a-${esc(t.id)}" rows="5" maxlength="8000">${esc(supText.get(t.id) || '')}</textarea>
+    <div class="acts" style="margin-top:10px"><button data-sup="answer">Antworten</button><button class="ghost" data-sup="answerclose">Antworten und erledigt</button>
+      <button class="ghost" data-sup="${t.status === 'closed' ? 'reopen' : 'close'}">${t.status === 'closed' ? 'Wieder öffnen' : 'Ohne Antwort erledigt'}</button></div></details>`; }).join('')
+    : `<div class="glass card empty" style="margin-top:0">${$('supStatus').value === '1' ? 'Keine offenen Tickets.' : 'Noch keine erledigten Tickets.'}</div>`;
+  $('lSup').querySelectorAll('details.sup[open]').forEach(supLaden);
+}
+/** Anhänge liegen in einem privaten Ordner, die Adressen gelten nur eine Stunde */
+async function supLaden(el) {
+  const l = [...el.querySelectorAll('[data-file]:not([data-da])')]; if (!l.length) return; l.forEach(x => { x.dataset.da = 1; });
+  const neu = l.map(x => x.dataset.file).filter(p => !(supUrl.get(p)?.bis > Date.now()));
+  if (neu.length) { const { data } = await sb.storage.from('support').createSignedUrls(neu, 3600).then(x => x, () => ({})); (data || []).forEach(x => x.signedUrl && supUrl.set(x.path, { url: x.signedUrl, bis: Date.now() + 3e6 })); }
+  l.forEach(x => {
+    const u = supUrl.get(x.dataset.file)?.url, n = esc(x.dataset.name); if (!u) { delete x.dataset.da; x.innerHTML = '<span class="dim">Anhang nicht erreichbar</span>'; return; }
+    x.innerHTML = x.dataset.type.startsWith('video/') ? `<video src="${esc(u)}" controls preload="metadata" aria-label="${n}"></video><a href="${esc(u)}" target="_blank" rel="noopener">Video öffnen</a>` : `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="${n}"></a>`;
+  });
+}
+$('supStatus').addEventListener('change', renderSupport);
+$('lSup').addEventListener('toggle', e => { const d = e.target; if (!d.matches('details.sup')) return; if (d.open) { supAuf.add(d.dataset.id); supLaden(d); } else supAuf.delete(d.dataset.id); }, true);
+$('lSup').addEventListener('input', e => { if (e.target.matches('textarea')) supText.set(e.target.closest('.sup').dataset.id, e.target.value); });
+$('lSup').addEventListener('click', async e => {
+  const b = e.target.closest('[data-sup]'); if (!b) return;
+  const card = b.closest('.sup'), id = card.dataset.id, a = b.dataset.sup, ta = card.querySelector('textarea'), knoepfe = card.querySelectorAll('[data-sup]');
+  if (a.startsWith('answer') && !ta.value.trim()) return ta.focus();
+  knoepfe.forEach(x => { x.disabled = true; });
+  try {
+    if (a.startsWith('answer')) {
+      const { data, error } = await sb.functions.invoke('support', { body: { mode: 'answer', id, body: ta.value, close: a === 'answerclose' } });
+      if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); }
+      supText.delete(id); toast(data.mail ? 'Antwort gesendet' : 'Antwort steht in der App, die Hinweis-Mail ging nicht raus.', !data.mail);
+    } else { const { error } = await sb.rpc('admin_support_close', { p_ticket: id, p_close: a === 'close' }); if (error) throw new Error(error.message); toast(a === 'close' ? 'Als erledigt markiert' : 'Wieder geöffnet'); }
+    if (a !== 'answer') supAuf.delete(id);
+    loadAll();
+  } catch (err) { knoepfe.forEach(x => { x.disabled = false; }); toast(err.message, true); }
+});
+
 // ---------- Kündigungen und Widerrufe ----------
 const CKIND = { kuendigung: 'Kündigung', widerruf: 'Widerruf' };
 const CTYPE = { ordentlich: 'ordentlich', ausserordentlich: 'fristlos' };
@@ -847,6 +919,7 @@ const ICON = {
   nutzer: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5"/>',
   routen: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>',
   community: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
+  support: '<path d="M4 4h16v12H9l-5 4zM8 9h8M8 12h5"/>',
   meldungen: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   vertraege: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
   coach: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
@@ -858,6 +931,7 @@ const AREAS = [
   { v: 'nutzer', t: 'Nutzer', s: 'Nutzer', c: '#4A90FF', go: [['nutzer', 'Suchen'], ['nutzer#neu', 'Konto anlegen']] },
   { v: 'routen', t: 'Routen', s: 'Routen', c: '#34C759', go: [['routen', 'Alle Routen']] },
   { v: 'community', t: 'Community', s: 'Community', c: '#b28cff', go: [['community', 'Kommentare'], ['community', 'Challenges']] },
+  { v: 'support', t: 'Support', s: 'Support', c: '#2E8BFF', go: [['support', 'Tickets beantworten']] },
   { v: 'meldungen', t: 'Meldungen', s: 'Meldungen', c: '#FF375F', go: [['meldungen', 'Offene prüfen']] },
   { v: 'vertraege', t: 'Kündigungen und Widerrufe', s: 'Kündigungen', c: '#ff7a45', go: [['vertraege', 'Anfragen'], ['vertraege', 'Stripe']] },
   { v: 'coach', t: 'KI-Coach', s: 'Coach', c: '#8c9eff', go: [['coach', 'Verbrauch'], ['coach', 'Kosten']] },
@@ -879,6 +953,8 @@ function cardBody(a) {
       mini = rows(routes.slice(0, 3).map(r => [r.title, (r.distance_m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km'])); break;
     case 'community': big = `${nf.format(s2.posts || 0)}<small>Beiträge</small>`; sub = `${s2.comments || 0} Kommentare · ${s2.challenges_running || 0} Challenges laufen`;
       mini = rows(comments.slice(0, 3).map(c => [c.body, c.user_name || ''])); break;
+    case 'support': { const open = support.filter(t => t.status === 'open'); big = `${nf.format(open.length)}<small>offen</small>`; sub = open.length ? 'Warten auf deine Antwort' : 'Alles beantwortet';
+      mini = rows(open.slice(0, 3).map(t => [t.subject, ago(t.updated_at)])); break; }
     case 'meldungen': big = `${nf.format(openReports)}<small>offen</small>`; sub = openReports ? 'Bitte prüfen' : 'Alles erledigt';
       mini = rows(reports.filter(r => r.status === 'open').slice(0, 3).map(r => [snapText(r.snapshot) || RKIND[r.kind], r.reason])); break;
     case 'vertraege': { const open = contracts.filter(x => !x.handled_at); big = `${nf.format(open.length)}<small>offen</small>`; sub = `${contracts.length} ${contracts.length === 1 ? 'Anfrage' : 'Anfragen'} insgesamt`;

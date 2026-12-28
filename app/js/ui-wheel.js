@@ -4,7 +4,7 @@ const AREAS = [
   ['Mein Tag', 'Mein Tag', 'TAGESFORM', 'TAGESFORM', ['LEVEL', 'BUDDY', 'ENTDECKEN']], ['Training', 'Training', 'F_TRAINING', 'TRAINING', ['GPS', 'KIPLAN', 'KRAFT', 'GERAETE', 'ROUTEN', 'NACHTRAGEN']],
   ['Ernährung', 'Essen', 'ERNAEHRUNG', 'ERNAEHRUNG', ['ESSEN', 'WASSER', 'EINKAUF', 'ESSENSPLAN', 'REZEPTE', 'ZIELE']], ['Uhr & Live-Werte', 'Uhr', 'UHR', 'UHR', ['LIVE', 'WAAGEN', 'ANLEITUNG']],
   ['Wohlbefinden', 'Wohl', 'F_WOHL', 'F_WOHL', ['WERTE', 'BLUTDRUCK', 'STIMMUNG', 'MEDIS', 'ATMEN', 'ZYKLUS']], ['Coach', 'Coach', 'COACH', 'COACH', ['KIPLAN', 'ESSENSPLAN', 'GERAETE']],
-  ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'BUDDY']], ['Einstellungen', 'Einstellungen', 'EINSTELLUNGEN', 'EINSTELLUNGEN', ['AUSSEHEN', 'KONTO', 'UMZUG', 'IMPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
+  ['Freunde', 'Freunde', 'F_FREUNDE', 'FREUNDE', ['ROUTEN', 'KONTO', 'BUDDY']], ['Einstellungen', 'Einstellungen', 'EINSTELLUNGEN', 'EINSTELLUNGEN', ['AUSSEHEN', 'KONTO', 'UMZUG', 'IMPORT', 'SUPPORT', 'ANLEITUNG', 'PRO', 'RECHT']],
 ].map(([title, short, face, open, items], kind) => ({ kind, title, short, face, open, items, color: DEST[face].color }));
 /** Karten ohne ausgeblendete Bereiche, i ist die Stelle auf der Scheibe */
 const areaCards = () => AREAS.map(a => ({ ...a, items: Areas.menu(a.items) })).filter(a => a.open.startsWith('F_') ? a.items.length : !Areas.hidden(a.open)).map((a, i) => ({ ...a, i }));
