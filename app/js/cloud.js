@@ -2,7 +2,9 @@
    Hier steht nur der öffentliche Schlüssel. Alle Daten schützt der Server je Konto. */
 'use strict';
 const API = 'https://lysvcbekyxsykoyhclse.supabase.co', API_KEY = 'sb_publishable_-tNJBQok5I9hst-mBbW3EQ_SLPAlgwG';
-const SITE = 'https://ericwarnken1-star.github.io/zeus-ios';
+const SITE = 'https://digifit-app.github.io';
+/* Links in E-Mails zur Anmeldung: Der Server lässt nur eingetragene Adressen zu. Bis die neue dort steht, geht es über die alte, die weiterleitet. */
+const MAIL_SITE = 'https://ericwarnken1-star.github.io/zeus-ios';
 const LEGAL = { IMPRESSUM: SITE + '/impressum.html', DATENSCHUTZ: SITE + '/datenschutz.html', AGB: SITE + '/agb.html', KUENDIGEN: SITE + '/kuendigen.html', WIDERRUFEN: SITE + '/widerrufen.html', MAIL: 'info@immocal.org' };
 const FLUSELO = 'https://fluselo.netlify.app';
 class CloudError extends Error { constructor(m, code = 0) { super(m); this.code = code; } }
@@ -60,13 +62,13 @@ const Cloud = {
   async afterLogin() { await this.loadProfile(); await Pro.refresh(); await Consent.pull(); Moderation.load(); this.loadFriends(); this.loadFluselo(); },
   // ---- Konto
   /** Neues Konto, dessen Link in der E-Mail noch nicht angetippt ist: { mail, at: zuletzt verschickt } */
-  waiting: sig(null), CONFIRMED: '?redirect_to=' + enc(SITE + '/bestaetigt.html'),
+  waiting: sig(null), CONFIRMED: '?redirect_to=' + enc(MAIL_SITE + '/bestaetigt.html'),
   signUp(email, password) { return this.run(async () => { const mail = email.trim(), d = await this.request('/auth/v1/signup' + this.CONFIRMED, 'POST', { email: mail, password }, { auth: false }); if (d?.access_token) { this.take(d); this.status('Konto erstellt und angemeldet.'); return this.afterLogin(); }
     // Bekannte Adresse: der Server meldet keinen Fehler, schickt aber auch keine E-Mail
     if ((d?.user || d)?.identities?.length === 0) throw new CloudError(KNOWN); this.waiting({ mail, at: Date.now() }); }); },
   signIn(email, password) { return this.run(async () => { const mail = email.trim(); try { this.take(await this.request('/auth/v1/token?grant_type=password', 'POST', { email: mail, password }, { auth: false })); } catch (e) { if (e.message === UNCONFIRMED && !this.waiting.peek()) this.waiting({ mail, at: 0 }); throw e; } this.waiting(null); this.status('Angemeldet.'); await this.afterLogin(); }); },
   resend() { return this.run(async () => { const { mail } = this.waiting.peek(); await this.request('/auth/v1/resend' + this.CONFIRMED, 'POST', { type: 'signup', email: mail }, { auth: false }); this.waiting({ mail, at: Date.now() }); this.status('Die E-Mail ist noch einmal unterwegs.'); }); },
-  resetPassword(email) { return this.run(async () => { await this.request('/auth/v1/recover?redirect_to=' + enc(SITE + '/passwort.html'), 'POST', { email: email.trim() }, { auth: false }); this.status('Wir haben dir eine E-Mail geschickt. Tipp auf den Link, setz auf der Seite ein neues Passwort und melde dich dann hier an.'); }); },
+  resetPassword(email) { return this.run(async () => { await this.request('/auth/v1/recover?redirect_to=' + enc(MAIL_SITE + '/passwort.html'), 'POST', { email: email.trim() }, { auth: false }); this.status('Wir haben dir eine E-Mail geschickt. Tipp auf den Link, setz auf der Seite ein neues Passwort und melde dich dann hier an.'); }); },
   drop() { this.setSession(null); this.profile(null); this.friends([]); this.fluselo(null); this.linked(false); Social.liveShare(false); },
   signOut() { const s = this.session.peek(); if (s) { const o = { auth: false, keep: true, headers: { Authorization: 'Bearer ' + s.access } }; this.request('/rest/v1/live_positions?user_id=eq.' + s.userId, 'DELETE', null, o).catch(() => { }).then(() => this.request('/auth/v1/logout', 'POST', null, o)).catch(() => { }); } this.drop(); this.status('Abgemeldet.'); },
   gone: e => e.code === 404 || /could not find/i.test(e.message),

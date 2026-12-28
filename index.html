@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script src="umzug.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>DigiFit Backoffice</title>
@@ -460,13 +461,13 @@ $('fLogin').addEventListener('submit', async e => {
 $('bForgot').addEventListener('click', async e => {
   e.preventDefault(); const email = $('lEmail').value.trim();
   if (!email) { $('lEmail').focus(); return lmsg('Bitte zuerst deine E-Mail eintragen.'); }
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL('passwort.html', location.href).href });
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: UMZUG.ALT + UMZUG.PFAD + 'passwort.html' });
   error ? lmsg(/rate limit|only request/i.test(error.message) ? 'Zu viele Versuche. Bitte kurz warten.' : error.message) : lmsg('Schau in dein Postfach. Der Link führt dich zu einer Seite, auf der du ein neues Passwort festlegst.', true);
 });
 $('bSignup').addEventListener('click', async () => {
   const email = $('lEmail').value.trim(), password = $('lPass').value;
   if (!email || password.length < 8) return lmsg('E-Mail und Passwort (mindestens 8 Zeichen) eintragen, dann „Konto anlegen“.');
-  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+  const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: UMZUG.ALT + UMZUG.PFAD } });
   if (error) return lmsg(error.message);
   if (data.session) { lmsg(''); boot(); } else lmsg('Konto angelegt. Bitte den Bestätigungslink in deiner E-Mail öffnen und dann hier anmelden.', true);
 });
@@ -667,7 +668,7 @@ $('tUsers').addEventListener('click', async e => {
     const how = await dialog('Passwort zurücksetzen', `<p>Für <b>${name}</b>:</p><ul class="dim"><li><b>Mail schicken</b>: Nutzer bekommt eine E-Mail mit Link (Supabase schickt ohne eigenen Mailserver nur wenige Mails pro Stunde).</li><li><b>Link erzeugen</b>: du bekommst den Link und gibst ihn selbst weiter.</li><li><b>Neues Passwort</b>: du setzt es direkt.</li></ul>`,
       [{t:'Neues Passwort', cls:'ghost', v:'set'}, {t:'Link erzeugen', cls:'ghost', v:'link'}, {t:'Mail schicken', v:'mail'}]);
     if (!how) return;
-    const redirectTo = new URL('passwort.html', location.href).href;
+    const redirectTo = UMZUG.ALT + UMZUG.PFAD + 'passwort.html';
     if (how === 'mail') body = { action: 'reset_mail', id: u.id, redirectTo };
     if (how === 'link') body = { action: 'reset_link', id: u.id, redirectTo };
     if (how === 'set') {

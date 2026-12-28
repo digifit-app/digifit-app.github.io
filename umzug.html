@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>DigiFit zieht um</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="recht.css">
+<style>button{font:inherit;font-weight:600;padding:13px 18px;margin:6px 8px 6px 0;border-radius:12px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}</style>
+<script src="umzug.js"></script>
+</head>
+<body>
+<main>
+<h1 id="titel">DigiFit zieht um</h1>
+<p id="text" role="status" aria-live="polite">Einen Moment …</p>
+<div id="knoepfe"></div>
+<noscript><p>Für den Umzug braucht DigiFit JavaScript. Bitte schalte es im Browser ein.</p></noscript>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const zeig = (titel, text, ...knoepfe) => { $('titel').textContent = titel; $('text').textContent = text; $('knoepfe').replaceChildren(...knoepfe.map(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; return b; })); };
+/** Kleine Datenbanken der Web-App: Fortschrittsfotos und der alte Stand nach einem Zurückholen */
+const DBS = [['digifit-fotos', { keyPath: 'id' }], ['digifit-umzug', undefined]];
+const db = (name, opt, schreiben, tu) => new Promise((ok, no) => {
+  const r = indexedDB.open(name, 1); r.onupgradeneeded = () => r.result.createObjectStore('s', opt); r.onerror = () => no(r.error);
+  r.onsuccess = () => { const d = r.result, t = d.transaction('s', schreiben ? 'readwrite' : 'readonly'), q = tu(t.objectStore('s')); t.oncomplete = () => { d.close(); ok(q?.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; };
+});
+
+// ---------------------------------------------------------- Alte Adresse: Daten verschicken
+function senden() {
+  const ziel = UMZUG.NEU + '/' + (/^#app%2F/i.test(location.hash) ? decodeURIComponent(location.hash.slice(1)) : 'app/');
+  let fenster = null, uhr = 0;
+  const spaeter = ['Später', () => { localStorage.setItem(UMZUG.SPAETER, Date.now() + 3 * 864e5); location.replace(UMZUG.PFAD + 'app/'); }];
+  const start = () => zeig('DigiFit hat eine neue Adresse', 'DigiFit findest du jetzt unter ' + UMZUG.NEU.slice(8) + '. Deine Trainings, Werte, Fotos und Einstellungen kommen mit. Hast du DigiFit auf dem Startbildschirm, leg es danach dort neu an.', ['Daten mitnehmen und weiter', los], spaeter);
+  const panne = text => { clearTimeout(uhr); zeig('Das hat nicht geklappt', text + ' Deine Daten sind noch alle hier.', ['Noch einmal versuchen', los], spaeter); };
+  function los() {
+    fenster = window.open(UMZUG.NEU + '/umzug.html#empfang', '_blank'); if (!fenster) return panne('Der Browser hat das zweite Fenster blockiert. Bitte erlaube es für diese Seite.');
+    zeig('Deine Daten ziehen um', 'Gleich geht es weiter. Bitte lass beide Fenster offen.'); clearTimeout(uhr); uhr = setTimeout(() => panne('Die neue Adresse hat nicht geantwortet. Prüf dein Internet, oder öffne DigiFit im normalen Browser statt vom Startbildschirm.'), 30000);
+  }
+  addEventListener('message', async e => {
+    if (e.origin !== UMZUG.NEU || !fenster || e.source !== fenster) return; const typ = e.data?.typ;
+    if (typ === 'bereit') {
+      clearTimeout(uhr);
+      try {
+        const da = (await indexedDB.databases?.())?.map(d => d.name), hat = n => !da || da.includes(n);
+        const fotos = hat(DBS[0][0]) ? await db(...DBS[0], false, s => s.getAll()) : [], alt = hat(DBS[1][0]) ? await db(...DBS[1], false, s => s.get('alt')) : undefined;
+        fenster.postMessage({ typ: 'daten', werte: Object.fromEntries(UMZUG.schluessel().map(k => [k, localStorage.getItem(k)])), fotos, alt }, UMZUG.NEU);
+      } catch { fenster.close(); panne('Die Daten ließen sich nicht lesen.'); }
+    } else if (typ === 'fertig') {
+      // Die Daten bleiben zur Sicherheit liegen, nur die Anmeldung gilt ab jetzt allein an der neuen Adresse
+      localStorage.setItem(UMZUG.FERTIG, Date.now()); if (e.data.uebernommen) localStorage.removeItem('df:p.session'); location.replace(ziel);
+    } else if (typ === 'panne') panne(e.data.text);
+  });
+  start();
+}
+
+// ---------------------------------------------------------- Neue Adresse: Daten annehmen
+function empfangen() {
+  const zurueck = m => opener.postMessage(m, UMZUG.ALT), ende = uebernommen => { zurueck({ typ: 'fertig', uebernommen }); zeig('Geschafft', 'DigiFit läuft jetzt unter der neuen Adresse. Dieses Fenster kannst du schließen.'); setTimeout(() => close(), 300); };
+  const belegt = () => UMZUG.schluessel().some(k => /^df:[a-z0-9-]+\.json$/.test(k) && !/^(\[\]|\{\}|null|)$/.test(localStorage.getItem(k)));
+  async function uebernehmen(d) {
+    const alt = UMZUG.schluessel().map(k => [k, localStorage.getItem(k)]), leeren = () => UMZUG.schluessel().forEach(k => localStorage.removeItem(k));
+    try {
+      if (d.fotos?.length) await db(...DBS[0], true, s => { d.fotos.forEach(f => s.put(f)); }); if (d.alt) await db(...DBS[1], true, s => { s.put(d.alt, 'alt'); });
+      leeren(); for (const [k, v] of Object.entries(d.werte)) if (/^(df:|zeus_)/.test(k) && typeof v === 'string') localStorage.setItem(k, v);
+      if (d.fotos?.length) navigator.storage?.persist?.().catch(() => { });
+    } catch { try { leeren(); alt.forEach(([k, v]) => localStorage.setItem(k, v)); } catch { } zurueck({ typ: 'panne', text: 'Im Speicher des Browsers ist nicht genug Platz.' }); return close(); }
+    ende(true);
+  }
+  addEventListener('message', e => {
+    if (e.origin !== UMZUG.ALT || e.source !== opener || e.data?.typ !== 'daten') return;
+    if (!belegt()) return uebernehmen(e.data);
+    zeig('Hier gibt es schon Daten', 'Du hast DigiFit unter der neuen Adresse schon benutzt. Welche Daten sollen gelten?', ['Die von der alten Adresse', () => uebernehmen(e.data)], ['Die hier behalten', () => ende(false)]);
+  });
+  zeig('Deine Daten ziehen um', 'Gleich geht es weiter. Bitte lass beide Fenster offen.'); zurueck({ typ: 'bereit' });
+}
+if (UMZUG.hier) senden(); else if (location.hash === '#empfang' && opener) empfangen(); else location.replace('app/');
+</script>
+</body>
+</html>

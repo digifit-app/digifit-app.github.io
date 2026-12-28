@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script src="umzug.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Konto löschen – DigiFit</title>
@@ -97,7 +98,7 @@ form{display:grid;gap:14px;max-width:440px;margin-top:14px}
   $('forgot').addEventListener('click', async () => {
     const em = $('em').value.trim();
     if (!em) { $('err').textContent = 'Trag zuerst deine E-Mail-Adresse ein.'; $('em').focus(); return; }
-    await sb.auth.resetPasswordForEmail(em, { redirectTo: new URL('passwort.html', location.href).href }).catch(() => {});
+    await sb.auth.resetPasswordForEmail(em, { redirectTo: UMZUG.ALT + UMZUG.PFAD + 'passwort.html' }).catch(() => {});
     $('err').textContent = 'Wenn es ein Konto mit dieser Adresse gibt, kommt gleich eine E-Mail mit einem Link für ein neues Passwort.';
   });
   $('out').addEventListener('click', async () => { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); $('fDel').hidden = true; $('fLogin').hidden = false; $('ok').checked = false; });
