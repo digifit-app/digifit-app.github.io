@@ -31,3 +31,5 @@
 .shoe{display:flex;align-items:center;gap:12px;min-height:56px}.shoe b,.shoe small{display:block;overflow-wrap:anywhere;hyphens:auto}.shoe .bar{margin-top:6px}.shoe .shoekm{flex:none;font-family:var(--disp);font-variant-numeric:tabular-nums}
 .shoecard .exrow{border:0}.shoecard .right{text-align:right;flex:none}.shoecard .right b{font-family:var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}.shoename{display:block;overflow-wrap:anywhere;hyphens:auto}
 .forecast>div{display:flex;align-items:center;gap:12px;min-height:54px;border-bottom:1px solid var(--fill)}.forecast>div:last-child{border:0}.forecast b,.forecast small{display:block}.forecast small{color:var(--dim)}.forecast .right{text-align:right;flex:none}.forecast .right b{font:700 calc(19px*var(--fs))/1.25 var(--disp);font-variant-numeric:tabular-nums}
+/* ---- Drei Sekunden bis zum GPS-Start */
+.countdown{display:flex;align-items:baseline;justify-content:center;gap:10px;padding:4px 0 10px;font-weight:600}.countdown b{font:700 calc(54px*var(--fs))/1 var(--disp);color:var(--accent);font-variant-numeric:tabular-nums;min-width:1ch}

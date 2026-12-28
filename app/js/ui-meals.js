@@ -84,7 +84,7 @@ function ShopShelves(rows, more) {
 }
 function OwnShopping() {
   const M = MealPlans, rows = () => M.rows(M.week(), M.shop(), M.recipes());
-  const full = () => rows().map(x => ({ ...x, note: x.done ? '' : shopHint(Everyday.entry(x.name).name), check: () => x.own ? M.checkOwn(x.own) : M.check(x.item), remove: x.own ? () => { const s = M.shop.peek(), often = M.often.peek(); M.removeOwn(x.own); if (!x.done) M.often(Everyday.unbought(often, x.name)); undoable(x.name + ' entfernt', () => { M.own(() => s.own); M.often(often); }); } : null }));
+  const full = () => rows().map(x => ({ ...x, note: x.done ? '' : shopHint(Everyday.entry(x.name).name), check: () => { x.own ? M.checkOwn(x.own) : M.check(x.item); AutoStock.tick(x.own ? 'own:' + x.id : x.id, x, !x.done); }, remove: x.own ? () => { const s = M.shop.peek(), often = M.often.peek(); M.removeOwn(x.own); if (!x.done) M.often(Everyday.unbought(often, x.name)); undoable(x.name + ' entfernt', () => { M.own(() => s.own); M.often(often); }); } : null }));
   return [() => {
     const w = M.current(M.week()), l = rows(), all = l.length, open = l.filter(x => !x.done).length; if (!all) return P('Noch nichts auf der Liste. Plane eine Woche, hol dir ein Rezept oder schreib selbst etwas dazu.');
     return Panel(h('b.t20', open ? `Noch ${open} von ${all}` : 'Alles erledigt'), Bar((all - open) / all, hue(Hue.food), { h: 8 }), w ? P(`Mit den Zutaten für deinen Wochenplan (${persons(w.people)}, ${dMonth(w.start)} bis ${dMonth(M.day(w, 6))}). Hake auch ab, was du schon zu Hause hast.`) : null);
