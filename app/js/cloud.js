@@ -212,8 +212,8 @@ function coachContext() {
 RouteMath.simplify = pts => { let o = []; pts.forEach(p => { if (!o.length || geoDist(o.at(-1), p) >= 15) o.push(p); }); if (pts.length && o.at(-1) !== pts.at(-1)) o.push(pts.at(-1)); if (o.length > 1000) { const s = o.length / 1000; o = Array.from({ length: 1000 }, (_, i) => o[Math.trunc(i * s)]); } return o; };
 /** Start und Ende kürzen, damit die Wohnadresse nicht sichtbar wird */
 RouteMath.trim = (p, m) => { if (m <= 0 || p.length <= 4) return p; let a = 0, b = p.length - 1, d = 0; while (a < p.length - 2 && d < m) { d += geoDist(p[a], p[a + 1]); a++; } d = 0; while (b > a + 1 && d < m) { d += geoDist(p[b], p[b - 1]); b--; } return p.slice(a, b + 1); };
-/** Zeit auf einer Route: mindestens 80 % der Strecke müssen abgedeckt sein. Liefert [Start, Sekunden]. */
-RouteMath.attempt = (route, path) => { if (!route.length || path.length <= 5) return null; const e = route.at(-1), si = path.findIndex(p => geoDist(p, route[0]) < 40); if (si < 0) return null; let ei = -1; for (let i = si + 6; i < path.length; i++) if (geoDist(path[i], e) < 40) { ei = i; break; } if (ei < 0) return null; const seg = path.slice(si, ei + 1), st = Math.max(1, Math.trunc(route.length / 40)), c = route.filter((_, i) => i % st === 0); if (c.filter(q => seg.some(p => geoDist(p, q) < 60)).length / c.length < .8) return null; const s = Math.trunc((path[ei].t - path[si].t) / 1000); return s > 0 ? [path[si].t, s] : null; };
+/** Zeit auf einer Route, Regeln in routenbau.js. Liefert [Start, Sekunden]. */
+RouteMath.attempt = RouteDraw.attempt;
 const Routes = {
   async share(title, description, kind, friendsOnly, path, hide) {
     if (!Cloud.me) return 'Bitte zuerst anmelden.'; if (!untrack(() => Pro.active())) return 'Routen teilen gehört zu DigiFit Pro.'; const p = RouteMath.trim(RouteMath.simplify(path), hide ? 200 : 0), r5 = v => Math.round(v * 1e5) / 1e5; if (p.length <= 2 || (hide && RouteMath.length(path) < 500)) return 'Strecke zu kurz zum Teilen.';

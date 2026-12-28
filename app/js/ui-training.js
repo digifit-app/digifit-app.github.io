@@ -69,6 +69,7 @@ function RunPage(o) {
     () => on() ? null : RaceCard(on, pl),
     () => res() ? h('p.body.green.pre', res()) : null, () => !on() && res().startsWith('Gespeichert') ? Btn('Training ansehen', () => Nav.open('WORKOUT', st.peek().start), { icon: 'bar_chart' }) : null, () => !on() && res().startsWith('Gespeichert') && rt().length > 10 && !st.peek().wasFollow ? Btn('Strecke als Route teilen', () => needPro('ROUTEN', () => ShareRoute(rt.peek(), Sports.ios(sp.peek()))), { active: true }) : null,
     () => !on() && !pl() && !fo() ? Panel(Row(h('div.grow', L2('Sportart'), h('b.t20', sport(sp()).label)), Btn('Ändern', () => Nav.open('SPORTPICK', { gps: true })))) : null,
+    () => !on() && !pl() && !fo() ? OwnRoutesCard() : null,
     Panel(Switch('Sprach-Coach: Pulszonen und alle 10 Minuten ein Zwischenstand', Run.voice.peek(), v => Run.voice(v)), () => Cloud.loggedIn() && !on() ? LiveShareSwitch() : null),
     () => on() ? null : WeatherCard(sp()), P('Lass diese Seite beim Training offen, der Bildschirm bleibt dabei an. Browser stoppen das GPS, sobald der Bildschirm aus ist. Für Läufe mit dem Handy in der Tasche nimm die DigiFit-App.'),
     /* Start, Pause und Beenden bleiben unten stehen, auch wenn man blättert */

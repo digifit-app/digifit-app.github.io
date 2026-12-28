@@ -109,6 +109,7 @@ const SETTINGS = [
       setRemind('Automatische Pulsmessung', 'herz intervall messen', 'hr', [5, 10, 30, 60]),
       setting('Uhr nicht verbunden', '', () => () => { const u = Watch.ui(); return u.status === 'CONNECTED' || u.demo ? null : P('Verbinde zuerst deine Uhr, dann kannst du diese Schalter ändern.', 'amber'); }),
       setPage('Wecker', 'alarm aufwachen klingeln', 'UHR', () => count(Watch.ui().alarms.filter(a => a.enabled).length, 'Keiner an', '1 Wecker an', 'Wecker an')),
+      setPage('Zifferblätter', 'zifferblatt watchface aussehen der uhr wechseln', 'UHR'),
     ], 'Mitteilungen und Wetter schickt nur die Handy-App an die Uhr. Ein Browser darf das nicht.'],
   ] },
   { id: 'TRAINING', title: 'Training', sub: 'Sprach-Coach, Rennen, Regenradar, Plan', icon: 'directions_run', color: Hue.steps, blocks: [
