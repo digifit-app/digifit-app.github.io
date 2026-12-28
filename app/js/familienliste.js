@@ -127,6 +127,8 @@ const FamilyList = {
     if (ops.length) this.change(...ops); if (t.add.length) MealPlans.often(Everyday.bought(MealPlans.often.peek(), t.add, Date.now())); return t;
   },
   check(x) { this.change({ op: 'done', id: x.id, done: !x.done }); },
+  /** Schlüssel für den Vorrat: der eigene Eintrag dahinter, sonst der gemeinsame selbst */
+  stockKey(id) { const k = Object.entries(this.peek().links).find(([, l]) => l.id === id)?.[0]; return !k ? 'fam:' + id : k.startsWith('e:') ? 'own:' + k.slice(2) : k.slice(k.indexOf(':', 2) + 1); },
   /** Von der gemeinsamen Liste nehmen; liefert, wie es zurückgeht */
   remove(l) {
     const s = this.peek(), ids = new Set(l.map(x => x.id)), links = Object.entries(s.links).filter(([, v]) => ids.has(v.id)), own = MealPlans.shop.peek().own; this.change(...l.map(x => ({ op: 'del', id: x.id })));

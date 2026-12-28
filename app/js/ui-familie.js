@@ -14,7 +14,7 @@ function FamilyShopping() {
   ShopShelves(() => {
     const s = F.cur(), who = new Map(s.members.map(m => [m.id, m.name])), from = id => id && id !== s.uid ? who.get(id) : null;
     const note = x => x.done ? from(x.done_by) ? 'Abgehakt von ' + from(x.done_by) : '' : [from(x.by) ? 'Von ' + from(x.by) : '', shopHint(Everyday.entry(x.name).name)].filter(Boolean).join('\n');
-    return F.view().map(x => ({ ...x, note: note(x), check: () => F.check(x), remove: () => { const often = MealPlans.often.peek(), back = F.remove([x]); if (!x.done && x.by === s.uid && !x.amount) MealPlans.often(Everyday.unbought(often, x.name)); undoable(x.name + ' entfernt', () => { back(); MealPlans.often(often); }); } }));
+    return F.view().map(x => ({ ...x, note: note(x), check: () => { F.check(x); AutoStock.tick(F.stockKey(x.id), x, !x.done); }, remove: () => { const often = MealPlans.often.peek(), back = F.remove([x]); if (!x.done && x.by === s.uid && !x.amount) MealPlans.often(Everyday.unbought(often, x.name)); undoable(x.name + ' entfernt', () => { back(); MealPlans.often(often); }); } }));
   }, l => Btn(`Erledigtes entfernen (${l.length})`, () => { const back = F.remove(l); undoable('Erledigtes entfernt', back); }))];
 }
 /** Seite „Gemeinsame Liste“: anlegen, einladen, beitreten, wer dabei ist */
