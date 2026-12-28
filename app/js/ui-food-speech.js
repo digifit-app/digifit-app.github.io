@@ -4,7 +4,7 @@
 const SENTENCE_FOOD = 'Zwei Brötchen mit Käse und ein Kaffee';
 const FoodList = { rows: null, get() { return this.rows ??= fetch('data/lebensmittel.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).catch(e => { this.rows = null; throw e; }); } };
 /** Schon Eingetragenes geht vor, mit seinen Nährwerten und der letzten Menge */
-const ownFoods = () => { const s = new Set(); return [...Food.foods.peek()].sort((a, b) => b.date - a.date).filter(f => !s.has(f.name) && s.add(f.name)).slice(0, 300).map(f => ({ name: f.name, grams: f.grams, kcal: f.kcal100, protein: f.protein100, carbs: f.carbs100, fat: f.fat100, barcode: f.barcode })); };
+const ownFoods = () => { const s = new Set(); return [...Food.foods.peek()].sort((a, b) => b.date - a.date).filter(f => !s.has(f.name) && s.add(f.name)).slice(0, 300).map(f => ({ name: f.name, grams: f.grams, kcal: f.kcal100, protein: f.protein100, carbs: f.carbs100, fat: f.fat100, ...Nutri.of(f), barcode: f.barcode })); };
 /** „2 Scheiben, 100 g“; krumme Zahlen nach einer Änderung in Gramm weglassen */
 const spokenAmount = x => { const g = `${fmtGrams(x.grams)} ${x.drink ? 'ml' : 'g'}`, n = x.step > 0 ? Math.round(x.grams / x.step * 4) / 4 : 0; return x.unit && n > 0 && Math.abs(n * x.step - x.grams) <= .5 ? `${nf(n, n % 1 ? n * 2 % 1 ? 2 : 1 : 0)} ${FoodSpeech.unitName(x.unit, n)}, ${g}` : g; };
 
