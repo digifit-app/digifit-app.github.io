@@ -3,7 +3,7 @@
 const dFull = t => dt(t, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(' um ', ', ') + ' Uhr';
 function TransferPage() {
   return [P('Neuer Computer oder anderer Browser? Pack alles aus DigiFit in eine Datei mit Passwort. Im neuen Browser holst du damit alles zurück, auch Blutdruck, Laborwerte und Medikamente.'), Transfer.can() ? [TransferSave(), TransferLoad(), TransferUndo()] : P('Dein Browser ist dafür zu alt. Bitte aktualisiere ihn oder nimm Chrome, Edge, Firefox oder Safari in einer neuen Version.', 'amber'),
-    h('small.fine', 'Nicht in der Datei sind deine Anmeldung, deine Einwilligungen und die Verbindung zur Uhr. Melde dich im neuen Browser einfach neu an und verbinde die Uhr. Die Datei ist für DigiFit im Browser. In den Handy-Apps gibt es dafür einen eigenen Umzug.')];
+    h('small.fine', 'Nicht in der Datei sind deine Anmeldung, deine Einwilligungen, deine Fortschrittsfotos und die Verbindung zur Uhr. Fotos sicherst du vorher einzeln unter Essen › Körpermaße und Fotos. Melde dich im neuen Browser einfach neu an und verbinde die Uhr. Die Datei ist für DigiFit im Browser. In den Handy-Apps gibt es dafür einen eigenen Umzug.')];
 }
 /** Feld für ein Passwort; show ist ein gemeinsamer Schalter für alle Felder der Karte */
 const PassField = (hint, s, show, auto = 'new-password') => { const f = Field(hint, { type: 'password', auto, value: s.peek(), oninput: s }); effect(() => { f.type = show() ? 'text' : 'password'; }); effect(() => { const v = s(); if (f.value !== v) f.value = v; }); return f; };
