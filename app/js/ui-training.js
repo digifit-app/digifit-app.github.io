@@ -98,7 +98,7 @@ function LiftFlowPage() {
     const { plan, skip } = F.s(), t = F.step(), p = plan[t.at], ex = exercise(p.exercise), kind = Lifts.kind(ex.id), time = kind === 'time', body = kind === 'body' || time, v = FlowRules.prefill(p.sets, F.sets().filter(x => x.exercise === ex.id)), done = F.done(), rest = plan.filter((x, i) => i > t.at && !skip.includes(x.exercise) && (done[x.exercise] || 0) < x.sets.length);
     return [Panel(L2(`Übung ${t.at + 1} von ${plan.length}`), Row(ExPic(ex.id, true), h('div.grow', h('h2', ex.name), h('b.acc', `Satz ${t.set + 1} von ${p.sets.length}`))), h('small.dim', 'Letztes Mal: ' + LiftRules.set(kind, p.sets[t.set])), P(Lifts.suggestion(ex.id), 'green'),
       time ? null : Stepper(body ? 'Zusatzgewicht' : 'Gewicht', v.kg, 'kg', x => { v.kg = x; }, { step: 2.5, max: 500, fmt: x => nf(x, x % 1 ? 1 : 0) }), time ? Stepper('Gehalten', v.reps, 's', x => { v.reps = x; }, { min: 5, max: 900, step: 5 }) : Stepper('Wiederholungen', v.reps, '', x => { v.reps = x; }, { min: 1, max: 200 }),
-      Btn('Satz speichern', () => F.save(ex.id, v.kg, v.reps), { filled: true }), Btns(Btn('So geht’s', () => Nav.open('LIFT', ex.id)), Btn('Überspringen', () => F.skip(ex.id)))),
+      Btn('Satz speichern', () => F.save(ex.id, v.kg, v.reps), { filled: true }), Btns(Btn('So geht’s', () => Nav.open('LIFT', ex.id)), Btn('Übung auslassen', () => F.skip(ex.id)))),
     rest.length ? [Sect('Danach'), Panel(rest.map(x => Row(h('span.grow', exercise(x.exercise).name), h('span.dim', FlowRules.setCount(x.sets.length)))))] : null];
   }); };
   return () => on() ? untrack(() => [live, RestCard(), now, Btn('Training beenden', () => F.finish()), P('Zeit und Puls laufen mit. Nach dem letzten Satz endet das Training von selbst.')]) : untrack(() => {
