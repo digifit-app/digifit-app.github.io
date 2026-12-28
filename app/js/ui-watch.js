@@ -9,7 +9,7 @@ function ConnectBar() {
     Btns(Watch.linked(u) || busy ? Btn(busy ? 'Abbrechen' : 'Trennen', () => Watch.disconnect()) : Btn('Verbinden', () => Watch.connect(), { filled: true, disabled: !Watch.supported() }), DEMO || Watch.linked(u) || busy ? null : Btn(u.demo ? 'Demo aus' : 'Demo', () => Watch.demo(), { active: u.demo })), Watch.supported() ? null : P(NO_BT, 'amber')]; });
 }
 function WatchPage() {
-  const log = sig(false);
+  const log = sig(false), feats = sig(false);
   return [ConnectBar(), GuideCard('uhr', 'koppeln'), Sect('Uhr-Funktionen'), () => {
     const u = Watch.ui(), c = x => Watch.can(x, u), on = Watch.linked(u), ok = u.status === 'CONNECTED', d = Watch.driver, b = []; if (u.caps.includes('BIND') && on) b.push([Btn('Mit Uhr koppeln', async () => { if (await ask('Mit Uhr koppeln?', 'Damit holst du Schlaf und Verlauf und stellst Wecker. Bestätige gleich die Frage auf der Uhr. Nutzt du auch FitCloudPro oder die DigiFit-Handy-App, musst du die Uhr dort vielleicht neu koppeln.', 'Koppeln')) d?.bind(); }, { filled: true }), P('Für Schlaf, Verlauf und Wecker. Bestätige danach die Frage auf der Uhr. Nutzt du auch FitCloudPro, musst du die Uhr dort vielleicht neu koppeln.', 'amber')]);
     const f = [], A = (k, t, en, fn, act) => { if (c(k)) f.push(Btn(t, fn, { disabled: !en, active: act })); }; A('FIND', u.finding ? 'Suche stoppen' : 'Uhr finden', on, () => Watch.find(), u.finding); A('TIME', 'Zeit abgleichen', ok, () => { d.time(); toast('Zeit abgeglichen.'); }); A('LIVE_TOGGLE', 'Live-Messung: ' + (u.liveOn ? 'an' : 'aus'), on, () => Watch.toggleLive(), u.liveOn); A('WRIST', 'Anheben: ' + (u.wrist ? 'an' : 'aus'), ok, () => { Watch.up({ wrist: !u.wrist }); d.wrist(!u.wrist); }, u.wrist); A('DND', 'Nicht stören: ' + (u.dnd ? 'an' : 'aus'), ok, () => { Watch.up({ dnd: !u.dnd }); d.dnd(!u.dnd); }, u.dnd); A('STEPS', 'Werte holen', on, () => d?.refresh?.()); A('HISTORY', 'Verlauf holen', ok && !!d, () => d?.sync?.());
@@ -17,6 +17,7 @@ function WatchPage() {
   }, AlarmBox(), FacesBox(), RemindBox(), Sect('Mitteilungen der App'), Panel(SetLink('Mitteilungen einstellen', 'Puls, Schlaf, Schrittziel, Uhr-Akku und mehr', () => openSet('HINWEISE'))),
   Sect('Auf dem Handy oder PC installieren'), Panel(InstallInfo()),
   Sect('Nur in der Handy-App'), Panel(P('Handy-Mitteilungen und Wetter auf der Uhr, Kamera und Musik über die Uhr, Health Connect oder Apple Health, GPS mit ausgeschaltetem Bildschirm und der Smart-Wecker, der dich im leichten Schlaf weckt, gehen nur in der App. Ein Browser darf das nicht.')),
+  () => { const u = Watch.ui(), on = Watch.linked(u) && u.features; return on ? [Sect('Was deine Uhr meldet'), Panel(P('Diese Funktionen gibt die Uhr selbst an. DigiFit nutzt nicht alle davon.'), Btns(Btn(feats() ? 'Liste zu' : 'Liste zeigen', () => feats(!feats.peek()), { active: feats() })), feats() ? WatchFeatures.list.map(([n, c]) => { const a = WatchFeatures.answer(c, on); return Row(h('span', n), h('i.sp'), h(a === 'ja' ? 'b.acc' : 'span.dim', a)); }) : null)] : null; },
   Sect('System-Log'), Panel(() => Btns(Btn(log() ? 'Log zu' : 'Log zeigen', () => log(!log.peek()), { active: log() }), Btn('Log teilen', shareWatchLog)), () => log() ? h('pre.log', Watch.logs().slice(-120).join('\n') || 'Noch leer.') : null)];
 }
 function AlarmBox() {

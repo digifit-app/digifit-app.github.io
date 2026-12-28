@@ -99,7 +99,7 @@ form{display:grid;gap:14px;max-width:440px;margin-top:14px}
   $('forgot').addEventListener('click', async () => {
     const em = $('em').value.trim();
     if (!em) { $('err').textContent = 'Trag zuerst deine E-Mail-Adresse ein.'; $('em').focus(); return; }
-    await sb.auth.resetPasswordForEmail(em, { redirectTo: UMZUG.ALT + UMZUG.PFAD + 'passwort.html' }).catch(() => {});
+    await sb.auth.resetPasswordForEmail(em, { redirectTo: UMZUG.NEU + '/' + 'passwort.html' }).catch(() => {});
     $('err').textContent = 'Wenn es ein Konto mit dieser Adresse gibt, kommt gleich eine E-Mail mit einem Link für ein neues Passwort.';
   });
   $('out').addEventListener('click', async () => { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); $('fDel').hidden = true; $('fLogin').hidden = false; $('ok').checked = false; });
