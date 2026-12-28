@@ -14,9 +14,9 @@ function WatchPage() {
     const u = Watch.ui(), c = x => Watch.can(x, u), on = Watch.linked(u), ok = u.status === 'CONNECTED', d = Watch.driver, b = []; if (u.caps.includes('BIND') && on) b.push([Btn('Mit Uhr koppeln', async () => { if (await ask('Mit Uhr koppeln?', 'Damit holst du Schlaf und Verlauf und stellst Wecker. Bestätige gleich die Frage auf der Uhr. Nutzt du auch FitCloudPro oder die DigiFit-Handy-App, musst du die Uhr dort vielleicht neu koppeln.', 'Koppeln')) d?.bind(); }, { filled: true }), P('Für Schlaf, Verlauf und Wecker. Bestätige danach die Frage auf der Uhr. Nutzt du auch FitCloudPro, musst du die Uhr dort vielleicht neu koppeln.', 'amber')]);
     const f = [], A = (k, t, en, fn, act) => { if (c(k)) f.push(Btn(t, fn, { disabled: !en, active: act })); }; A('FIND', u.finding ? 'Suche stoppen' : 'Uhr finden', on, () => Watch.find(), u.finding); A('TIME', 'Zeit abgleichen', ok, () => { d.time(); toast('Zeit abgeglichen.'); }); A('LIVE_TOGGLE', 'Live-Messung: ' + (u.liveOn ? 'an' : 'aus'), on, () => Watch.toggleLive(), u.liveOn); A('WRIST', 'Anheben: ' + (u.wrist ? 'an' : 'aus'), ok, () => { Watch.up({ wrist: !u.wrist }); d.wrist(!u.wrist); }, u.wrist); A('DND', 'Nicht stören: ' + (u.dnd ? 'an' : 'aus'), ok, () => { Watch.up({ dnd: !u.dnd }); d.dnd(!u.dnd); }, u.dnd); A('STEPS', 'Werte holen', on, () => d?.refresh?.()); A('HISTORY', 'Verlauf holen', ok && !!d, () => d?.sync?.());
     return [b, f.length ? h('div.btns.wrap2', f) : null, on || u.demo ? null : P('Verbinde zuerst deine Uhr. Tippe dafür oben auf „Verbinden“.'), u.sync > 0 && u.sync < 1 ? Bar(u.sync) : null];
-  }, AlarmBox(), RemindBox(), Sect('Mitteilungen der App'), Panel(SetLink('Mitteilungen einstellen', 'Puls, Schlaf, Schrittziel, Uhr-Akku und mehr', () => openSet('HINWEISE'))),
+  }, AlarmBox(), FacesBox(), RemindBox(), Sect('Mitteilungen der App'), Panel(SetLink('Mitteilungen einstellen', 'Puls, Schlaf, Schrittziel, Uhr-Akku und mehr', () => openSet('HINWEISE'))),
   Sect('Auf dem Handy oder PC installieren'), Panel(InstallInfo()),
-  Sect('Nur in der Handy-App'), Panel(P('Handy-Mitteilungen und Wetter auf der Uhr, Kamera und Musik über die Uhr, Health Connect oder Apple Health und GPS mit ausgeschaltetem Bildschirm gehen nur in der App. Ein Browser darf das nicht.')),
+  Sect('Nur in der Handy-App'), Panel(P('Handy-Mitteilungen und Wetter auf der Uhr, Kamera und Musik über die Uhr, Health Connect oder Apple Health GPS mit ausgeschaltetem Bildschirm und der Smart-Wecker, der dich im leichten Schlaf weckt, gehen nur in der App. Ein Browser darf das nicht.')),
   Sect('System-Log'), Panel(() => Btns(Btn(log() ? 'Log zu' : 'Log zeigen', () => log(!log.peek()), { active: log() }), Btn('Log teilen', shareWatchLog)), () => log() ? h('pre.log', Watch.logs().slice(-120).join('\n') || 'Noch leer.') : null)];
 }
 function AlarmBox() {
@@ -35,6 +35,20 @@ function AlarmEdit(a) {
     () => t() ? P(AlarmTime.text([{ hour: t()[0], minute: t()[1], repeatMask: mask(), enabled: true }], Date.now()), 'center') : P('Bitte gib eine Uhrzeit ein.', 'amber center'),
     () => Btn('Speichern', () => { const n = { hour: t.peek()[0], minute: t.peek()[1], repeatMask: mask.peek() }, l = AlarmTime.put(Watch.ui.peek().alarms, at(), at() < 0 ? { ...n, id: uuid() } : n, AlarmSync.MAX); if (!l) return toast(`Die Uhr nimmt höchstens ${AlarmSync.MAX} Wecker.`); Watch.setAlarms(l); close(); }, { filled: true, disabled: !t() }),
     a ? Btn('Wecker löschen', () => { close(); Watch.setAlarms(Watch.ui.peek().alarms.filter(x => AlarmSync.key(x) !== AlarmSync.key(a))); undoable('Wecker gelöscht', () => { const l = Watch.ui.peek().alarms; if (l.length < AlarmSync.MAX && !l.some(x => AlarmSync.key(x) === AlarmSync.key(a))) Watch.setAlarms([...l, a]); }); }, { icon: 'delete_forever' }) : null]);
+}
+/** Zifferblätter der Uhr: „Zeigen“ schaltet um */
+function FacesBox() {
+  const show = sig(false); effect(() => { const u = Watch.ui(); show(Watch.can('FACES', u) || u.caps.includes('BIND')); });
+  return dyn(() => show() ? [Sect('Zifferblätter'), Panel(() => {
+    const u = Watch.ui(), { info: i, note } = u.faces, names = Watch.faceNames(); if (u.status !== 'CONNECTED' && !u.demo) return P('Kopple zuerst deine Uhr. Dann siehst du hier ihre Zifferblätter.', 'amber');
+    return [!i ? note ? null : P(...FACE_NOTES.ASKING) : i.canSwitch ? h('div.stack', i.faces.map(f => { const on = f.slot === i.current, n = WatchFaces.name(i, f, names); return Row(h('b.grow', n), Btn('Name', () => FaceName(f), { cls: 'slim', aria: n + ' umbenennen' }), Btn(on ? 'Ist an' : 'Zeigen', () => on || Watch.switchFace(f.slot), { cls: 'slim', active: on, disabled: !on && note === 'SWITCHING', aria: n + (on ? ' ist an' : ' zeigen') })); })) : P('Deine Uhr erlaubt das Umschalten durch eine App nicht. Halte auf der Uhr das Zifferblatt gedrückt, um es dort zu wechseln.', 'amber'),
+      h('div', { role: 'status' }, note ? P(...FACE_NOTES[note]) : null), note === 'NO_ANSWER' ? Btn('Noch einmal fragen', () => Watch.faces.ask()) : null,
+      i?.canSwitch ? P('Die Uhr verrät nur die Nummern ihrer Zifferblätter, keine Bilder. Gib ihnen Namen, dann findest du sie schneller.') : null,
+      i?.room ? P((i.room.kb ? `Deine Uhr hat Platz für eigene Zifferblätter bis ${i.room.kb} KB. Hochladen kann DigiFit sie noch nicht.` : 'Deine Uhr meldet keinen Platz für eigene Zifferblätter.') + ` Bildschirmtyp ${i.room.lcd}, Version ${i.room.tool}.`) : null];
+  })] : null);
+}
+function FaceName(f) {
+  const t = sig(Watch.faceNames.peek()[WatchFaces.key(f)] || ''); dialog('Name für das Zifferblatt', close => [h('input.field', { value: t.peek(), maxlength: 30, placeholder: 'z. B. Sport', 'aria-label': 'Name', oninput: e => t(e.target.value) }), Btn('Speichern', () => { Watch.nameFace(f, t.peek()); close(); }, { filled: true })]);
 }
 function RemindBox() {
   const show = sig(false); effect(() => { const u = Watch.ui(); show(Watch.can('REMINDERS', u) || u.caps.includes('BIND')); });
