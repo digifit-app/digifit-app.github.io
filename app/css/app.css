@@ -303,6 +303,7 @@ table.pro{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs))}.pr
 .dayhead{display:flex;align-items:baseline;gap:10px;padding:0 4px}.dayhead b{flex:1;font:700 calc(18px*var(--fs))/1.25 var(--disp)}
 .ingr{display:flex;flex-direction:column;gap:4px;font-size:calc(15px*var(--fs))}.ingr div{display:flex;gap:12px}.ingr span:first-child{flex:1;min-width:0}.ingr span:last-child{color:var(--dim);text-align:right}
 .macro3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.macro3 small{display:block;color:var(--dim);white-space:nowrap}.macro3 b{display:block;border-bottom:4px solid var(--c);padding-bottom:4px;border-radius:0 0 3px 3px}
+.more3{border-top:1px solid color-mix(in srgb,var(--dim) 25%,transparent);padding-top:12px}.more3 small{white-space:normal}.more3 b+small{margin-top:4px}.namedrow span{flex:0 0 42%}a.aslink{text-decoration:none;text-align:center}
 .text{color:var(--text)!important}.stepper button:disabled{opacity:.4}
 /* ---- Angebote und Vorrat */
 .price{flex:none;text-align:right}.price b{display:block;font:700 calc(17px*var(--fs))/1.25 var(--disp);white-space:nowrap}.price small{color:var(--dim);white-space:nowrap}

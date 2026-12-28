@@ -266,11 +266,15 @@ const Food = {
   day(d) { const s = Day.start(d), e = Day.add(s, 1); return this.foods().filter(f => f.date >= s && f.date < e); },
   ml(d) { const s = Day.start(d), e = Day.add(s, 1); return sum(this.water().filter(w => w.t >= s && w.t < e), w => w.v); },
   totals(d) { const l = this.day(d); return { kcal: sum(l, f => foodVal(f, 'kcal')), protein: sum(l, f => foodVal(f, 'protein')), carbs: sum(l, f => foodVal(f, 'carbs')), fat: sum(l, f => foodVal(f, 'fat')) }; },
+  /** Ballaststoffe, Zucker und Salz des Tages, siehe naehrwerte.js */
+  more(d) { return Nutri.total(this.day(d).map(f => ({ name: f.name, grams: f.grams, ...Nutri.of(f) }))); },
+  /** Fehlende Angaben nachtragen, bei allen Einträgen desselben Lebensmittels. Was schon da ist, bleibt. */
+  setMore(f, x) { const n = Nutri.entry(x); this.foods(this.foods.peek().map(y => y.name === f.name && y.kcal100 === f.kcal100 ? { ...y, ...n, ...Nutri.entry(Nutri.of(y)) } : y)); },
   /** Zuletzt gegessen. Was es bei dieser Mahlzeit schon gab, steht zuerst. */
   recents(meal) { const s = new Set(); return [...this.foods()].sort((a, b) => (b.meal === meal) - (a.meal === meal) || b.date - a.date).filter(f => !s.has(f.name) && s.add(f.name)).slice(0, 12); },
   time(day) { const n = Day.minute(Date.now()); return Day.isToday(day) ? Date.now() : Day.at(day, Math.trunc(n / 60), n % 60); },
   add(e) { this.foods([...this.foods.peek(), { id: uuid(), barcode: null, ...e }]); },
-  addProduct(p, grams, meal, day) { this.add({ date: this.time(day), meal, name: p.name, grams, kcal100: p.kcal, protein100: p.protein, carbs100: p.carbs, fat100: p.fat, barcode: p.barcode || null }); },
+  addProduct(p, grams, meal, day) { this.add({ date: this.time(day), meal, name: p.name, grams, kcal100: p.kcal, protein100: p.protein, carbs100: p.carbs, fat100: p.fat, ...Nutri.entry(p), barcode: p.barcode || null }); },
   /** Dasselbe Lebensmittel mit derselben Menge noch einmal eintragen */
   addAgain(f, meal, day) { const e = { ...f, id: uuid(), meal, date: this.time(day) }; this.add(e); return e; },
   setGrams(f, grams) { this.foods(this.foods.peek().map(x => x.id === f.id ? { ...x, grams } : x)); },
@@ -285,7 +289,7 @@ const Food = {
   importFoods(l) { const k = f => Math.trunc(f.date / 60000) + f.name, h0 = new Set(this.foods.peek().map(k)), n = l.filter(f => !h0.has(k(f))); if (n.length) this.foods([...this.foods.peek(), ...n].sort((a, b) => a.date - b.date)); return n.length; },
   importWeights(l) { const k = f => Math.trunc(f.date / 60000), s = new Set(this.weights.peek().map(k)), n = l.filter(f => !s.has(k(f)) && s.add(k(f))); if (n.length) this.weights([...this.weights.peek(), ...n].sort((a, b) => a.date - b.date)); return n.length; },
   // Open Food Facts (offen, ohne Konto)
-  product(p, code) { const n = p.nutriments || {}, v = k => num(n[k]) || 0; let name = p.product_name_de || p.product_name || ''; if (!name.trim()) return null; if (p.brands) name += ' · ' + String(p.brands).split(',')[0].trim(); return { name, kcal: v('energy-kcal_100g') || v('energy_100g') / 4.184, protein: v('proteins_100g'), carbs: v('carbohydrates_100g'), fat: v('fat_100g'), barcode: code || null, serving: Everyday.size(p.serving_quantity, 1, 2000), pack: Everyday.size(p.product_quantity, 10, 5000), allergy: Allergy.facts(p) }; },
+  product(p, code) { const n = p.nutriments || {}, v = k => num(n[k]) || 0; let name = p.product_name_de || p.product_name || ''; if (!name.trim()) return null; if (p.brands) name += ' · ' + String(p.brands).split(',')[0].trim(); return { name, kcal: v('energy-kcal_100g') || v('energy_100g') / 4.184, protein: v('proteins_100g'), carbs: v('carbohydrates_100g'), fat: v('fat_100g'), ...Nutri.product(n), barcode: code || null, serving: Everyday.size(p.serving_quantity, 1, 2000), pack: Everyday.size(p.product_quantity, 10, 5000), allergy: Allergy.facts(p) }; },
   async lookup(code) { code = code.replace(/\D/g, ''); if (!code) return null; const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_de,brands,nutriments,serving_quantity,product_quantity,${Allergy.FIELDS}`); if (r.status === 404) return null; if (!r.ok) throw Error('Datenbank gerade nicht erreichbar.'); const j = await r.json(); return j.product ? this.product(j.product, code) : null; },
   async search(q) { const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=25&fields=code,product_name,product_name_de,brands,nutriments,serving_quantity,product_quantity,${Allergy.FIELDS}&lc=de`); if (!r.ok) throw Error('Datenbank gerade nicht erreichbar.'); return ((await r.json()).products || []).map(p => this.product(p, p.code)).filter(Boolean); },
 };
