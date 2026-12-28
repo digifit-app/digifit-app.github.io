@@ -26,7 +26,7 @@ const Cloud = {
   setSession(s) {
     const before = this.me; this.session(s); if (s?.userId === before) return;
     if (s) { const m = this.meta(); if (m.lastUser && m.lastUser !== s.userId && m['from_' + s.userId] == null) { const now = Date.now(); this.setMeta({ ['from_' + s.userId]: now }); this.switched(now); } this.setMeta({ lastUser: s.userId }); } else this.switched(null);
-    this.init(); Consent.reload(); Moderation.reload(); Backup.reload(); if (!s) Pro.clear();
+    this.init(); Consent.reload(); Moderation.reload(); Backup.reload(); Support.reset(); if (!s) Pro.clear();
   },
   takeOld(yes) { if (yes) this.setMeta({ ['from_' + this.me]: 0 }); this.switched(null); },
   async request(path, method = 'GET', body = null, o = {}) {
@@ -124,16 +124,16 @@ const Cloud = {
 /** Einwilligungen (DSGVO Art. 9): freiwillig, nie vorausgewählt, jederzeit widerrufbar, je Konto */
 const Consent = {
   /** Fassung der Texte, geht mit jeder Antwort an den Server. Nennt ein Text neue Daten, bekommt nur er eine neue Fassung, und die KI fragt einmal neu. */
-  V: { health: '2026-12-21', ai: '2026-12-27' }, health: sig(false), ai: sig(false), asking: sig(null), wait: null,
+  V: { health: '2026-12-21', ai: '2026-12-27', support_ai: '2026-12-28' }, KINDS: ['health', 'ai', 'support_ai'], health: sig(false), ai: sig(false), support_ai: sig(false), asking: sig(null), wait: null,
   get m() { return Store.load('p.consent', {}); }, put(o) { Store.save({ ...this.m, ...o }, 'p.consent'); }, k(n) { return n + '_' + (Cloud.me || 'anon'); },
   /** Zustimmung zu einem älteren KI-Text gilt nicht für den neuen: vergessen, damit need() noch einmal fragt. Ein Widerruf bleibt. */
-  forgetOld() { const m = this.m; if (!m[this.k('ai')] || m[this.k('aiVersion')] === this.V.ai) return;['ai', 'aiAt', 'sent_ai'].forEach(n => delete m[this.k(n)]); Store.save(m, 'p.consent'); },
-  reload() { this.forgetOld(); const m = this.m; this.health(!!m[this.k('health')]); this.ai(!!m[this.k('ai')]); this.asking(null); this.wait = null; },
+  forgetOld() { const m = this.m; for (const n of ['ai', 'support_ai']) if (m[this.k(n)] && m[this.k(n + 'Version')] !== this.V[n]) { [n, n + 'At', 'sent_' + n].forEach(x => delete m[this.k(x)]); Store.save(m, 'p.consent'); } },
+  reload() { this.forgetOld(); const m = this.m; this.health(!!m[this.k('health')]); this.ai(!!m[this.k('ai')]); this.support_ai(!!m[this.k('support_ai')]); this.asking(null); this.wait = null; },
   asked(n) { return this.m[this.k(n)] != null; },
   set(n, on) { this[n](on); this.put({ [this.k(n)]: on, [this.k(n + 'At')]: Date.now(), [this.k(n + 'Version')]: this.V[n] }); if (n === 'health' && !on) Social.stopLive(); return this.report(); },
-  async report() { if (!Cloud.me || DEMO) return; for (const n of ['health', 'ai']) { const g = this.m[this.k(n)]; if (g == null) continue; const tag = g + '@' + this.V[n]; if (this.m[this.k('sent_' + n)] === tag) continue; try { await Cloud.rpc('set_consent', { p_kind: n, p_version: this.V[n], p_granted: g }); this.put({ [this.k('sent_' + n)]: tag }); } catch { } } },
+  async report() { if (!Cloud.me || DEMO) return; for (const n of this.KINDS) { const g = this.m[this.k(n)]; if (g == null) continue; const tag = g + '@' + this.V[n]; if (this.m[this.k('sent_' + n)] === tag) continue; try { await Cloud.rpc('set_consent', { p_kind: n, p_version: this.V[n], p_granted: g }); this.put({ [this.k('sent_' + n)]: tag }); } catch { } } },
   /** Stand vom Server holen, der jüngere Eintrag gewinnt */
-  async pull() { if (!Cloud.me || DEMO) return; try { const rows = await Cloud.request('/rest/v1/consents?select=kind,version,granted,at&order=id.desc&limit=20'); for (const n of ['health', 'ai']) { const r = rows.find(x => x.kind === n); if (!r || (n === 'ai' && r.granted && r.version !== this.V.ai)) continue; const at = +new Date(r.at); if (this.m[this.k(n)] !== r.granted && at > (this.m[this.k(n + 'At')] || 0)) { this.put({ [this.k(n)]: r.granted, [this.k(n + 'At')]: at, [this.k(n + 'Version')]: this.V[n], [this.k('sent_' + n)]: r.granted + '@' + r.version }); this[n](r.granted); if (n === 'health' && !r.granted) Social.stopLive(); } } } catch { } await this.report(); },
+  async pull() { if (!Cloud.me || DEMO) return; try { const rows = await Cloud.request('/rest/v1/consents?select=kind,version,granted,at&order=id.desc&limit=20'); for (const n of this.KINDS) { const r = rows.find(x => x.kind === n); if (!r || (n !== 'health' && r.granted && r.version !== this.V[n])) continue; const at = +new Date(r.at); if (this.m[this.k(n)] !== r.granted && at > (this.m[this.k(n + 'At')] || 0)) { this.put({ [this.k(n)]: r.granted, [this.k(n + 'At')]: at, [this.k(n + 'Version')]: this.V[n], [this.k('sent_' + n)]: r.granted + '@' + r.version }); this[n](r.granted); if (n === 'health' && !r.granted) Social.stopLive(); } } } catch { } await this.report(); },
   /** Führt then erst nach Zustimmung aus */
   need(n, then, no) { if (this[n].peek()) then(); else { this.wait = [then, no]; this.asking(n); } },
   async answer(yes) { const n = this.asking.peek(), w = this.wait; if (!n) return; this.wait = null; this.asking(null); const p = this.set(n, yes); if (yes) { await p; w?.[0]?.(); } else w?.[1]?.(); },
