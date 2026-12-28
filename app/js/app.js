@@ -21,7 +21,7 @@ const Nav = {
   go(s) { this.keep(); [...Dialogs].reverse().forEach(c => c()); this.states = [...this.states.slice(0, this.i + 1), { y: 0, ...s }]; this.i++; history.pushState({ b: this.boot, n: this.i }, ''); this.cur(this.states[this.i]); },
   open(id, arg) { const c = this.cur.peek(), t = c.stack.at(-1); if (t && t.id === id && t.arg === arg) return; this.go({ tab: c.tab, stack: [...c.stack, { id, arg }] }); }, pro(d) { this.open('PRO', { locked: d }); },
   /** Reiter wechseln: dieselbe Stelle im Verlauf */
-  swap(id) { const c = this.cur.peek(); this.states[this.i] = { tab: c.tab, stack: [...c.stack.slice(0, -1), { id }], y: 0 }; this.cur(this.states[this.i]); },
+  swap(id, arg) { const c = this.cur.peek(); this.states[this.i] = { tab: c.tab, stack: [...c.stack.slice(0, -1), { id, arg }], y: 0 }; this.cur(this.states[this.i]); },
   select(tab) { const c = this.cur.peek(); if (c.tab === tab && !c.stack.length) return tab ? $('#view .scroll')?.scrollTo({ top: 0, behavior: 'smooth' }) : $('#view .pager')?.scrollTo({ left: 0, behavior: 'smooth' }); this.go({ tab, stack: [] }); },
   back() { const c = this.cur.peek(), p = this.states[this.i - 1]; if (!c.stack.length) return; if (p && p.tab === c.tab && p.stack.length === c.stack.length - 1) return history.back(); this.states[this.i] = { tab: c.tab, stack: c.stack.slice(0, -1), y: 0 }; this.cur(this.states[this.i]); }, refresh() { this.keep(); this.tick(this.tick.peek() + 1); },
 };
