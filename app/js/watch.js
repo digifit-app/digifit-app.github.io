@@ -34,6 +34,13 @@ const FC = {
 class Pipe { constructor(c) { this.c = c; this.q = Promise.resolve(); } write(b) { const s = this.c; this.q = this.q.then(async () => { for (let i = 0; i < b.length; i += 20) { const p = b.slice(i, i + 20); if (s.properties.writeWithoutResponse && s.writeValueWithoutResponse) await s.writeValueWithoutResponse(p); else if (s.writeValueWithResponse) await s.writeValueWithResponse(p); else await s.writeValue(p); } }).catch(e => Watch.log('Schreibfehler: ' + e.message)); } }
 const bytesOf = v => new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
 
+/** Was die Uhr von sich selbst meldet, nur zum Ansehen. Kennungen aus der Bibliothek des Herstellers (sdk-fitcloud 3.0.3.1). Die Liste ist auf Android, iPhone und Web gleich. Ohne Kennung heißt „unbekannt“. */
+const WatchFeatures = {
+  list: [['Stress', [13]], ['HRV (Herzfrequenz-Schwankung)', [594]], ['Puls', [0]], ['Ruhepuls', [540]], ['Sauerstoff (SpO₂)', [1]], ['Blutdruck', [2]], ['Atmung', [3]], ['EKG', [5]], ['Temperatur', [10]], ['Schlafphase REM', [523]], ['Mittagsschlaf', [522]], ['Puls-Alarm', [260]], ['Alarm bei niedrigem Puls', [532]], ['Blutdruck-Alarm', [261]], ['Trainings auf der Uhr', [6]], ['Puls im Training', [9]], ['GPS', [24, 544]], ['Training gemeinsam mit dem Handy', [20]], ['Navigation', [521]], ['Kontakte', [271]], ['100 Kontakte', [525]], ['Notfallkontakt', [538]], ['Termine', [282]], ['Zyklus', [11]], ['Helligkeit, Leuchtdauer und Vibration', [17]], ['Bildschirmsperre', [280]], ['Nicht stören', [264]], ['Stromsparen', [302]], ['Schrittziel', []]],
+  read(info) { const r = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i); return [...r(0, 31), ...r(256, 303), ...r(512, 615)].filter(f => FC.feat(f, info)); },
+  answer: (c, on) => !c.length ? 'unbekannt' : c.some(x => on.includes(x)) ? 'ja' : 'nein',
+  log(on) { return ['Die Uhr meldet: ' + this.list.map(([n, c]) => `${n} ${this.answer(c, on)}`).join(', '), 'Kennungen: ' + on.join(' ')]; },
+};
 class FitCloud {
   constructor(w, n, server) { this.pipe = new Pipe(w); this.n = n; this.server = server; this.seq = 0; this.rx = null; this.logged = false; this.live = true; this.info = null; this.type = -1; this.t = []; this.iv = []; }
   title = 'FitCloud (Zeus 2.0 u. a.)';
@@ -70,7 +77,7 @@ class FitCloud {
   }
   config(d) {
     for (let o = 0; o + 2 <= d.length;) { const t = d[o], n = d[o + 1], i = d.slice(o + 2, o + 2 + n), u = Watch.ui.peek(); o += 2 + n;
-      if (t === 17 && i.length >= 38) { this.info = i; Watch.up({ caps: this.caps() }); Watch.log(`Geräte-Info: Firmware ${i[26]}.${p2(i[27])}`); } else if (t === 36 && i.length >= 5) Watch.up({ hr: { on: i[0] === 1, interval: i.length >= 7 ? FC.be(i, 5) : u.hr.interval } }); else if (t === 39 && i.length >= 7) Watch.up({ move: { on: !!(i[0] & 1), interval: FC.be(i, 5) } }); else if (t === 42 && i.length >= 7) Watch.up({ drink: { on: i[0] === 1, interval: FC.be(i, 1) } }); else if (t === 45 && i.length >= 5) Watch.up({ wrist: i[0] === 1 }); else if (t === 78 && i.length >= 6) Watch.up({ dnd: i[0] === 1 }); }
+      if (t === 17 && i.length >= 38) { this.info = i; const on = WatchFeatures.read(i); Watch.up({ caps: this.caps(), features: on }); Watch.log(`Geräte-Info: Firmware ${i[26]}.${p2(i[27])}, Stress ${FC.feat(13, i)}, HRV ${FC.feat(594, i)}`); WatchFeatures.log(on).forEach(x => Watch.log(x)); } else if (t === 36 && i.length >= 5) Watch.up({ hr: { on: i[0] === 1, interval: i.length >= 7 ? FC.be(i, 5) : u.hr.interval } }); else if (t === 39 && i.length >= 7) Watch.up({ move: { on: !!(i[0] & 1), interval: FC.be(i, 5) } }); else if (t === 42 && i.length >= 7) Watch.up({ drink: { on: i[0] === 1, interval: FC.be(i, 1) } }); else if (t === 45 && i.length >= 5) Watch.up({ wrist: i[0] === 1 }); else if (t === 78 && i.length >= 6) Watch.up({ dnd: i[0] === 1 }); }
   }
   limited() { this.rt(); this.send(2, 27); this.send(5, 33); this.loops(); }
   loops() { this.iv.forEach(clearInterval); this.iv = []; this.loop(150000, () => this.rt()); this.loop(30000, () => this.send(5, 33)); this.loop(300000, () => this.send(2, 27)); if (this.logged) this.loop(3600000, () => this.sync()); }
@@ -101,6 +108,8 @@ const Watch = {
   up(o) { this.ui({ ...this.ui.peek(), ...o }); }, set(o) { this.live({ ...this.live.peek(), ...o }); },
   log(s) { this.logs([...this.logs.peek(), `[${dt(Date.now(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })}] ${s}`].slice(-300)); },
   linked(u = this.ui()) { return ['CONNECTED', 'BIND', 'CONFIRM'].includes(u.status); }, on(u = this.ui()) { return u.demo || this.linked(u); }, can(c, u = this.ui()) { return u.demo || u.caps.includes(c); },
+  /** Liefert die Uhr überhaupt Stress? Manche schicken keinen (bei der Zeus 2.0 kam bisher keiner an), dann bliebe die Kachel immer auf „--“. Ja, sobald live ein Wert kam oder in den letzten 7 Tagen einer gespeichert wurde. Regel gleich auf Android, iPhone und Web. */
+  hasStress(live = this.live().stress, now = Date.now()) { return live != null || (this.history().stress.at(-1)?.t || 0) > now - 7 * DAY; },
   freshBpm() { return Date.now() - this.bpmAt < 15000 ? this.live.peek().bpm : null; },
   // ---- Werte
   bpm(v) {
@@ -138,7 +147,7 @@ const Watch = {
     if (this.dev && this.dev !== d) this.drop(); this.dev = d; this.want = true; const name = d.name || 'Uhr'; Store.save(name, 'p.watchName'); this.up({ status: 'CONNECTING', name, message: '', caps: [], title: null }); this.log('Verbinde mit ' + name);
     if (!d._df) { d._df = true; d.addEventListener('gattserverdisconnected', () => this.lost(d)); }
     const s = await d.gatt.connect(); let drv = null; try { const v = await s.getPrimaryService(FC.SERVICE); drv = new FitCloud(await v.getCharacteristic(0xFF02), await v.getCharacteristic(0xFF03), s); } catch { }
-    if (drv) { this.driver = drv; this.up({ title: drv.title, caps: drv.caps() }); return drv.start(); }
+    if (drv) { this.driver = drv; this.up({ title: drv.title, caps: drv.caps(), features: null }); return drv.start(); }
     try { const c = await (await s.getPrimaryService(0x180D)).getCharacteristic(0x2A37); c.addEventListener('characteristicvaluechanged', e => { const v = hrValue(e.target.value); if (v) this.bpm(v); }); await c.startNotifications(); const caps = ['LIVE_HR']; try { const b = await (await s.getPrimaryService(0x180F)).getCharacteristic(0x2A19); this.battery((await b.readValue()).getUint8(0), false); caps.push('BATTERY'); } catch { } this.up({ status: 'CONNECTED', title: 'Standard-Herzfrequenz (Bluetooth)', caps }); this.log('Standard-Pulsdienst aktiv'); }
     catch { this.want = false; d.gatt.disconnect(); this.up({ status: 'FAILED', message: 'Dieses Gerät wird (noch) nicht unterstützt. Unterstützt sind Uhren der App FitCloudPro und Geräte mit Standard-Puls.' }); }
   },
