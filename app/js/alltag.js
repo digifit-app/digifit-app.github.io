@@ -84,7 +84,7 @@ const Everyday = {
   /** Von Brot isst man Scheiben, keine Stücke */
   slice(x) { return x.unit === 'st' && /(brot|toast)$/.test(FoodSpeech.fold(FoodSpeech.plain(x.name))) && !/(fladen|franz)brot$/.test(FoodSpeech.fold(FoodSpeech.plain(x.name))) ? { ...x, unit: 'sc' } : x; },
   /** Schon Gegessenes mit der letzten Menge; steht es in der Liste, kennt die App auch Stück und Scheibe */
-  item(f, fs) { const k = FoodSpeech.key(f.name), x = fs?.foods.find(y => FoodSpeech.key(y.name) === k), i = x && fs.item(x); return this.slice({ name: f.name, grams: f.grams, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, barcode: f.barcode || null, serving: f.serving || 0, pack: f.pack || 0, drink: !!i?.drink, water: false, step: f.step || i?.step || 0, unit: f.unit || i?.unit || '', likeName: '', heard: '' }); },
+  item(o, fs) { const k = FoodSpeech.key(o.name), x = fs?.foods.find(y => FoodSpeech.key(y.name) === k), i = x && fs.item(x), f = FoodSpeech.fill(o, x); return this.slice({ name: f.name, grams: f.grams, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, ...Nutri.part(f), barcode: f.barcode || null, serving: f.serving || 0, pack: f.pack || 0, drink: !!i?.drink, water: false, step: f.step || i?.step || 0, unit: f.unit || i?.unit || '', likeName: '', heard: '' }); },
   // ------------------------------------------------------------ Essen: übliche Mengen
   /** Vorschläge zum Antippen: [[Text, Menge]], höchstens vier. Stück und Scheibe aus der Liste, sonst Portion und Packung vom Produkt, sonst glatte Mengen ohne Text */
   portions(f) {
@@ -110,5 +110,5 @@ const Everyday = {
   /** Gramm einer Portion: aus dem Rezept oder aus den Zutaten geschätzt, auf Zehner, zwischen 150 und 800 */
   portionGrams(r) { return r.grams > 0 ? r.grams : clamp(Math.round(sum(r.ingredients, i => i.amount * (this.WEIGHTS[i.unit] || 0)) / Math.max(1, r.people) / 10) * 10, 150, 800); },
   /** Eine Portion als Eintrag fürs Tagebuch */
-  portion(r) { const grams = this.portionGrams(r), f = 100 / grams; return { name: r.title, kcal: r.kcal * f, protein: (r.protein || 0) * f, carbs: (r.carbs || 0) * f, fat: (r.fat || 0) * f, grams, step: grams, unit: 'po' }; },
+  portion(r) { const grams = this.portionGrams(r), f = 100 / grams; return { name: r.title, kcal: r.kcal * f, protein: (r.protein || 0) * f, carbs: (r.carbs || 0) * f, fat: (r.fat || 0) * f, ...Nutri.part(r, f), grams, step: grams, unit: 'po' }; },
 };

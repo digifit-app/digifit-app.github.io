@@ -56,9 +56,9 @@ const FoodSpeech = (() => {
   const KNOWN = new Set([...FILLER, ...ARTICLE, ...LINK, ...AND, ...HALF, ...LITTLE, ...MUCH, ...SEVERAL, ...WITHOUT, ...EACH, ...OTHER, ...RESET, ...MORNING, ...SIZES.keys(), ...UNITS.keys(), ...MEAL.keys(), ...DAYS.keys(), ...'mal x paar viertel achtel dreiviertel doppelt doppelte doppelter doppeltes doppelten'.split(' ')]);
 
   /** Ein Lebensmittel aus der Liste. Werte pro 100 g, Portion in Gramm, Zusätze siehe essen-sprache/werkzeug/liste.txt */
-  const food = ([name, words, kcal, protein, carbs, fat, portion, tags]) => {
+  const food = ([name, words, kcal, protein, carbs, fat, portion, tags, fiber = null, sugar = null, salt = null]) => {
     const l = tags.split(' ').filter(Boolean), n = {}; for (const t of l) { const m = /^([a-z]+)(\d+(?:\.\d+)?)$/.exec(t); if (m) n[m[1]] = +m[2]; }
-    return { name, words: words.split(',').filter(Boolean), kcal, protein, carbs, fat, portion, n, piece: n.st ?? portion, ends: l.filter(t => t[0] === 'X').map(t => t.length > 1 ? t.slice(1) : name), carries: l.includes('B'), drink: l.includes('G'), hot: l.includes('H'), water: l.includes('W') };
+    return { name, words: words.split(',').filter(Boolean), kcal, protein, carbs, fat, fiber, sugar, salt, portion, n, piece: n.st ?? portion, ends: l.filter(t => t[0] === 'X').map(t => t.length > 1 ? t.slice(1) : name), carries: l.includes('B'), drink: l.includes('G'), hot: l.includes('H'), water: l.includes('W') };
   };
   const amount = () => ({ num: null, times: 1, part: 1, unit: '', size: 0, vague: 1, each: false, pair: false });
   const given = a => a.num != null || a.unit !== '' || a.times !== 1, blank = a => !given(a) && a.part === 1 && a.size === 0 && a.vague === 1, count = a => a.times * (a.num ?? 1);
@@ -75,8 +75,10 @@ const FoodSpeech = (() => {
     finish(hits) { if (this.late != null && this.now == null) this.put(hits, this.late); }
   }
 
-  return class {
+  const FoodSpeech = class {
     static fold = fold; static key = key; static plain = plain; static round = round;
+    /** Älteren Einträgen aus der Liste fehlen Ballaststoffe, Zucker und Salz. Stimmen Name und Kalorien noch, gelten die Werte der Liste. */
+    static fill(o, f) { return f && f.name === o.name && f.kcal === o.kcal && o.fiber == null && o.sugar == null && o.salt == null ? { ...o, fiber: f.fiber, sugar: f.sugar, salt: f.salt } : o; }
     /** „Scheiben“ zu 2 und „sc“ */
     static unitName(u, n) { return NAMES[u]?.[n <= 1 ? 0 : 1] || ''; }
 
@@ -85,7 +87,7 @@ const FoodSpeech = (() => {
       this.foods = rows.map(food); this.index = new Map(); this.mine = new Map();
       for (const f of this.foods) for (const w of [f.name, ...f.words]) { const k = key(w); if (!this.index.has(k)) this.index.set(k, f); }
       this.endings = this.foods.flatMap(f => f.ends.map(e => [key(e), f])).sort((a, b) => b[0].length - a[0].length);
-      for (const o of own) for (const n of [o.name, o.name.split(' · ')[0]]) { const k = key(n.replace(/[\d.,]+\s*%/g, ' ')); if (k.length > 2 && !this.mine.has(k)) this.mine.set(k, o); }
+      for (const x of own) { const o = FoodSpeech.fill(x, this.index.get(key(x.name))); for (const n of [o.name, o.name.split(' · ')[0]]) { const k = key(n.replace(/[\d.,]+\s*%/g, ' ')); if (k.length > 2 && !this.mine.has(k)) this.mine.set(k, o); } }
     }
     /** Suche in der Liste, für „anderes Lebensmittel“ */
     find(text, max = 12) {
@@ -253,7 +255,7 @@ const FoodSpeech = (() => {
         if (n >= 20 && n * one > 1500) grams = n * mult; else { if (f?.n.st != null || n !== 1) { step = one; unit = drink ? '' : 'st'; } grams = one * n * a.part * mult; }
       } else if (add && f?.n[add] != null) grams = f.n[add] * heads * a.vague * a.part;
       else { const some = many && blank(a) ? f?.n.pl : null; if (f && f.n.st === f.portion) { step = f.piece * size(false); unit = drink ? '' : 'st'; } grams = (some ?? tens(portion * size(false))) * a.vague * a.part; }
-      const v = own || f; return { grams: round(Math.min(9999, grams)), kcal: v.kcal, protein: v.protein, carbs: v.carbs, fat: v.fat, barcode: own?.barcode || null, drink, water: !!f?.water && !own, step, unit, likeName: '', heard: '' };
+      const v = own || f; return { grams: round(Math.min(9999, grams)), kcal: v.kcal, protein: v.protein, carbs: v.carbs, fat: v.fat, fiber: v.fiber ?? null, sugar: v.sugar ?? null, salt: v.salt ?? null, barcode: own?.barcode || null, drink, water: !!f?.water && !own, step, unit, likeName: '', heard: '' };
     }
     sizeFactor(f, size) { const to = f?.n[size > 0 ? 'gr' : 'kl']; return to != null ? to / f.piece : size > 0 ? 1.35 : .7; }
     weight(f, own, u) {
@@ -264,5 +266,6 @@ const FoodSpeech = (() => {
     /** So steht es im Tagebuch: wie gesagt, bei bloßer Mehrzahl wie in der Liste */
     display(f, spoken, m) { if (m.bread) return plain(f.name); if (key(spoken) === key(f.name) || UNITS.has(fold(spoken.split(' ')[0]))) return f.name; const lower = !hasUpper(spoken); return spoken.split(' ').map((w, i) => i === 0 || (lower && !LINK.has(fold(w))) ? title(w) : w).join(' '); }
   };
+  return FoodSpeech;
 })();
 if (typeof module !== 'undefined') module.exports = FoodSpeech;
