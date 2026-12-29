@@ -6,8 +6,14 @@ const HEART_MAT = {
   HOLO: ['#2A0418', '#FF0A6C', .4, .8, .78, '#29D9FF', .55, '#FF2E7A', .18], NEON: ['#000000', '#19FFD1', .25, .4, 1, '#19FFD1', 1, '#FF2BD6', .22], GRID: [null, '#000000', 0, 0, 0, '#29D9FF', 1, '#29D9FF', .08], CLASSIC: ['#FF1838', '#5A0010', 1, .6, 1, null, 0, null, 0],
   REAL: ['#4A0208', '#120002', 1, 1.1, 1, null, 0, null, 0], MECH: ['#1A1D1F', '#223300', 1, .95, 1, '#9DFF1A', .9, null, 0], CIRCUIT: ['#14030A', '#FF2A3A', .25, .6, 1, '#FF2A3A', 1, '#FFB23D', .1], SHATTER: ['#3A0508', '#FF3A10', .5, .4, 1, '#FF7A3A', .7, null, 0, true],
 };
+/* Fotorealistische Herzen: je Stil ein freigestelltes Bild. GLOW: wie stark es beim Schlag aufleuchtet. Bis das Bild da ist, zeigt drawHeart das gezeichnete 3D-Herz. */
+const HEART_GLOW = { REAL: .16, MECH: .5, CIRCUIT: .6, SHATTER: .6, HOLO: .55, NEON: .5, GRID: .5, CLASSIC: .3 }, HEART_PICS = {};
+function heartPic(style, ready) {
+  const p = HEART_PICS[style] ??= (() => { const img = new Image(), o = { img, ok: false, wait: new Set() }; img.onload = () => { o.ok = true; o.wait.forEach(f => f()); o.wait.clear(); }; img.src = `bilder/herz-${style.toLowerCase()}.webp`; return o; })();
+  if (!p.ok && ready) p.wait.add(ready); return p.ok ? p.img : null;
+}
 const beatScale = p => { const l = (a, b, x) => a + (b - a) * x; return p < .12 ? l(1, 1.12, 1 - (1 - p / .12) ** 2) : p < .3 ? l(1.12, .98, ((p - .12) / .18) ** 2) : p < .4 ? l(.98, 1.05, (p - .3) / .1) : l(1.05, 1, (p - .4) / .6); };
-function drawHeart(g, w, hh, style, pal, t, scale, pulse, rings = true) {
+function drawHeart(g, w, hh, style, pal, t, scale, pulse, rings = true, pic = null) {
   const cx = w / 2, cy = hh / 2, S = Math.min(w, hh), s = S / 400, unit = S * .235, TAU = Math.PI * 2; g.clearRect(0, 0, w, hh); g.lineCap = 'butt'; g.lineJoin = 'round';
   if (rings) {
     const ring = (r, lw, dash, a, deg) => { g.save(); g.translate(cx, cy); g.rotate(deg * Math.PI / 180); g.setLineDash(dash ? dash.map(x => x * s) : []); g.beginPath(); g.arc(0, 0, r * s, 0, TAU); g.strokeStyle = rgba(pal.accent, a); g.lineWidth = Math.max(.6, lw * s); g.stroke(); g.restore(); };
@@ -17,6 +23,12 @@ function drawHeart(g, w, hh, style, pal, t, scale, pulse, rings = true) {
   }
   const [base, em, ea, sp, al, wire, wa, ghost, ga, shards] = HEART_MAT[style], { n, k, p } = HeartMesh, ay = .5 * Math.sin(t * TAU / 8), cyA = Math.cos(ay), syA = Math.sin(ay), cxA = Math.cos(-.12), sxA = Math.sin(-.12), cam = 7.2;
   const gl = g.createRadialGradient(cx, cy, 0, cx, cy, unit * 2.4); gl.addColorStop(0, rgba(pal.accent, Math.min(1, .22 * scale))); gl.addColorStop(1, rgba(pal.accent, 0)); g.fillStyle = gl; g.fillRect(cx - unit * 2.4, cy - unit * 2.4, unit * 4.8, unit * 4.8);
+  if (pic) {
+    /* leichtes Drehen um die Hochachse, Schlag über die Größe, Leuchten über dieselbe Fläche noch einmal */
+    const d = S * (rings ? .7 : .92) * scale, dx = d * Math.cos(.32 * Math.sin(t * TAU / 8)), lit = HEART_GLOW[style] * clamp(1 - pulse, 0, 1); g.imageSmoothingQuality = 'high'; g.drawImage(pic, cx - dx / 2, cy - d / 2, dx, d);
+    if (lit > .01) { g.globalAlpha = lit; g.globalCompositeOperation = 'lighter'; g.drawImage(pic, cx - dx / 2, cy - d / 2, dx, d); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+    return;
+  }
   const X = drawHeart.X ??= new Float32Array(p.length), Y = drawHeart.Y ??= new Float32Array(p.length), Z = drawHeart.Z ??= new Float32Array(p.length);
   p.forEach((v, i) => { const x0 = v[0] * scale, y0 = v[1] * scale, z0 = v[2] * scale, x1 = x0 * cyA + z0 * syA, z1 = -x0 * syA + z0 * cyA, z2 = y0 * sxA + z1 * cxA, f = cam / (cam - z2); X[i] = cx + x1 * f * unit; Y[i] = cy - (y0 * cxA - z1 * sxA) * f * unit; Z[i] = z2; });
   if (base) {
@@ -37,7 +49,7 @@ function drawHeart(g, w, hh, style, pal, t, scale, pulse, rings = true) {
 function HeartView(o = {}) {
   const c = h('canvas.heart', { 'aria-hidden': 'true' }), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let id, last = 0, ph = 0, pulse = 1, vis = true, dead = false;
   const pal = () => { const s = o.style; if (!s) return untrack(palette); const q = HEARTS[s]; return { accent: q.c, hot: q.a2 }; };
-  const paint = ms => { const w = c.clientWidth, hh = c.clientHeight; if (!w || !hh) return; const r = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * r) || c.height !== Math.round(hh * r)) { c.width = Math.round(w * r); c.height = Math.round(hh * r); } const g = c.getContext('2d'), t = ms / 1000, d = last ? clamp(t - last, 0, .1) : 0; last = t; const b = clamp((o.still ? null : Watch.live.peek().bpm) || 60, 40, 200), n = ph + d * b / 60; if (n >= 1) pulse = 0; ph = n % 1; pulse = Math.min(1, pulse + d * 1.6); g.setTransform(r, 0, 0, r, 0, 0); drawHeart(g, w, hh, o.style || Look.heart.peek(), pal(), calm || o.still ? 1.2 : t, calm || o.still ? 1 : beatScale(ph), calm ? 1 : pulse, o.rings !== false); };
+  const paint = ms => { const w = c.clientWidth, hh = c.clientHeight; if (!w || !hh) return; const r = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * r) || c.height !== Math.round(hh * r)) { c.width = Math.round(w * r); c.height = Math.round(hh * r); } const g = c.getContext('2d'), t = ms / 1000, d = last ? clamp(t - last, 0, .1) : 0; last = t; const b = clamp((o.still ? null : Watch.live.peek().bpm) || 60, 40, 200), n = ph + d * b / 60; if (n >= 1) pulse = 0; ph = n % 1; pulse = Math.min(1, pulse + d * 1.6); g.setTransform(r, 0, 0, r, 0, 0); const st = HEART_MAT[o.style || Look.heart.peek()] ? o.style || Look.heart.peek() : 'CLASSIC'; drawHeart(g, w, hh, st, pal(), calm || o.still ? 1.2 : t, calm || o.still ? 1 : beatScale(ph), calm || o.still ? 1 : pulse, o.rings !== false, heartPic(st, () => { if (!dead && (calm || o.still)) paint(0); })); };
   const loop = ms => { if (dead) return; if (vis && !document.hidden) paint(ms); id = requestAnimationFrame(loop); }, io = new IntersectionObserver(e => { vis = e[0].isIntersecting; if (vis && (calm || o.still)) paint(0); }); io.observe(c);
   if (calm || o.still) { const ro = new ResizeObserver(() => paint(0)); ro.observe(c); onOff(() => ro.disconnect()); } else id = requestAnimationFrame(loop);
   onOff(() => { dead = true; cancelAnimationFrame(id); io.disconnect(); }); return c;
