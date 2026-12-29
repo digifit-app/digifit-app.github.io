@@ -25,7 +25,7 @@ function areaValue(i) {
   return { v: DESIGNS[Look.design()][0], u: 'Design', s: Pro.active() ? 'DigiFit Pro ist aktiv' : 'Du nutzt DigiFit Free' };
 }
 function AreaCard(a, fill, open) {
-  return [h('div.ach', h('i', { style: { background: a.color } }, icon(DEST[a.face].icon, 20)), h('b', a.title), icon('chevron_right', 22)),
+  return [h('div.ach', h('i', { style: { '--c': a.color, background: a.color } }, icon(DEST[a.face].icon, 20)), h('b', a.title), icon('chevron_right', 22)),
     () => { const v = areaValue(a.kind); return [h('div.acv', h('b', { class: String(v.v).length > 9 ? 'long' : '' }, v.v), v.u ? h('span', v.u) : null), v.s ? h('div.acs', v.s) : null, v.f != null ? Bar(v.f, a.color, { cls: 'soft' }) : null, v.t?.length > 1 ? LineChart(v.t, fill ? 84 : 70, { color: a.color }) : v.w && v.w.filter(x => x > 0).length > 1 ? h('div.week', v.w.map((x, i) => h('div', h('span', h('i', { style: { height: clamp(x / Math.max(1, ...v.w) * 100, 5, 100) + '%', background: a.color, opacity: i === 6 ? 1 : .5 } })), WD[Day.wd(Day.add(Day.today(), i - 6))]))) : null]; },
     h('i.sp'), h('div.aci', { class: fill ? 'three' : 'four' }, a.items.map(d => AppIcon(d, e => { e.stopPropagation(); open(d); }, { size: fill ? 44 : 50 })))];
 }

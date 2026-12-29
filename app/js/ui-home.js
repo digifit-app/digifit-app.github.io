@@ -71,7 +71,7 @@ function dragCell(c, p, pl, g, page, go) {
 function Cell(it, ed) {
   const menu = () => ItemMenu(it);
   if (it.kind === 'app') return AppIcon(it.dest, () => ed ? menu() : Router.open(it.dest));
-  if (it.kind === 'folder') return h('button.app', { onclick: () => FolderOverlay(it.id), type: 'button', 'aria-label': 'Ordner ' + it.name }, h('span.appi.fold.glass', it.apps.slice(0, 9).map(d => DEST[d] ? h('i', { style: { background: DEST[d].color } }, icon(DEST[d].icon, 8)) : null)), h('span.appl', it.name));
+  if (it.kind === 'folder') return h('button.app', { onclick: () => FolderOverlay(it.id), type: 'button', 'aria-label': 'Ordner ' + it.name }, h('span.appi.fold.glass', it.apps.slice(0, 9).map(d => DEST[d] ? h('i', { style: { '--c': DEST[d].color, background: DEST[d].color } }, icon(DEST[d].icon, 8)) : null)), h('span.appl', it.name));
   if (it.kind === 'coach') return CoachBar(ed); if (it.kind === 'heart') return HeartWidget(it, ed, menu);
   const k = WIDGETS[it.widget]; if (!k) return null; return h('button.widget.glass', { type: 'button', 'aria-label': k[0], onclick: () => ed ? menu() : Router.open(k[3] && !untrack(() => Pro.active()) ? 'PRO' : k[2]) }, it.widget === 'WASSER' ? () => WaterWaves(Food.ml(Date.now()) / Math.max(1, Food.goals().waterMl), Hue.water) : null, h('span.wt', { style: techy() ? { color: 'var(--accent)' } : null }, techy() ? icon(k[1], 16) : IconChip(k[1], WIDGET_HUE[it.widget], 24), k[0]), it.widget === 'FLUSELO' ? FluseloWidget(it.size) : () => Widget(it.widget, it.size, k));
 }
@@ -135,7 +135,7 @@ function findAll(q) {
 function SearchOverlay() {
   const q = sig(''); overlay('full', close => {
     const s = SearchBox('Suchen, z. B. Schlaf', q); setTimeout(() => s.input.focus(), 30);
-    const Res = (ic, color, title, open, note, lock) => h('button.res', { onclick: () => { close(); open(); }, type: 'button' }, h('i.ri', { style: { background: color } }, icon(ic, 20)), h('span', title), note ? h('small', note) : null, lock ? icon('lock', 16, '#E8B830') : null, icon('chevron_right', 20));
+    const Res = (ic, color, title, open, note, lock) => h('button.res', { onclick: () => { close(); open(); }, type: 'button' }, h('i.ri', { style: { '--c': color, background: color } }, icon(ic, 20)), h('span', title), note ? h('small', note) : null, lock ? icon('lock', 16, '#E8B830') : null, icon('chevron_right', 20));
     const list = h('div.stack.tight', () => {
       const f = findAll(q()), empty = !q().trim(), recent = empty ? untrack(() => [...Router.recents()].reverse().slice(0, 4)) : [];
       const l = [f.pages.map(d => Res(DEST[d].icon, DEST[d].color, DEST[d].title, () => Router.open(d), Areas.note(d), DEST[d].pro && !Pro.active())), f.sports.map(x => Res('directions_run', '#FF5E3A', x.label, () => { Workouts.chosen(x.id); if (x.gps) Run.setSport(x.id); Router.open(x.gps ? 'GPS' : 'TRAINING'); }, 'Sportart')), f.settings.map(([a, x]) => Res(a.icon, a.color, x.title, () => openSet(a.id), 'Einstellung'))].flat();

@@ -426,3 +426,16 @@ body[data-pic=tag] #bg .pic{background-image:url(../bilder/seite-tag.webp);--pic
 :is([data-design=GLAS],[data-design=CYBER],[data-design=DUNKEL]):not(.contrast) body[data-pic=coach]:not(:has(.hello)) #bg .pic{display:none}
 :is([data-design=GLAS],[data-design=CYBER],[data-design=DUNKEL]):not(.contrast) body[data-pic=coach] .coach:has(.hello)>header.bt{margin-bottom:calc(var(--pich) + 20px);text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 18px rgba(0,0,0,.9)}:is([data-design=GLAS],[data-design=CYBER],[data-design=DUNKEL]):not(.contrast) body[data-pic=coach] .coach .orb{display:none}
 @media(min-width:760px){body[data-pic=training] #bg .pic{--picy:46%}}
+/* ---- Ein Stil mit den Fotos: Startseite mit Bergsee, Symbole aus dunklem Glas statt bunter Flächen */
+[data-design=GLAS] body[data-home="1"] #bg{background:linear-gradient(180deg,rgba(6,7,12,.12),transparent 30%,transparent 62%,rgba(6,7,12,.55)),url(../bilder/start.webp) center/cover,#06070C}
+[data-design=GLAS] body[data-home="1"] #bg svg:first-child,[data-design=GLAS] body[data-home="1"] #bg:after{display:none}
+:is([data-design=GLAS],[data-design=DUNKEL]) :is(.appi:not(.fold),.ichip,.ri,.ach i,.fold i){color:color-mix(in srgb,var(--c) 62%,#fff);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 34%,#20222C),color-mix(in srgb,var(--c) 13%,#101118))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 34%,rgba(255,255,255,.10)),inset 0 1px 0 rgba(255,255,255,.14)}
+:is([data-design=GLAS],[data-design=DUNKEL]) .appi:not(.fold){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,rgba(255,255,255,.12)),inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px rgba(0,0,0,.35)}
+:is([data-design=GLAS],[data-design=DUNKEL]) :is(.hero,.minicard){background:radial-gradient(120% 110% at 100% 0,color-mix(in srgb,var(--a) 48%,transparent),transparent 62%),linear-gradient(150deg,color-mix(in srgb,var(--a) 34%,#14161F),color-mix(in srgb,var(--b) 14%,#0D0E14));box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}
+:is([data-design=GLAS],[data-design=DUNKEL]) .weekban{background:linear-gradient(120deg,rgba(84,58,190,.55),rgba(28,24,52,.7));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+/* Fluselos Sprechblase bleibt neben dem Herz */
+.heartbox .flusay{max-width:min(29vw,118px)}
+/* Bereiche ohne eigenes Foto: der Bergsee der Startseite */
+body[data-pic=mehr] #bg .pic{background-image:url(../bilder/start.webp);--picy:52%}body[data-pic=atmen] #bg .pic{background-image:url(../bilder/seite-wohl.webp);--picy:48%}
+/* Die Startseite füllt den Bildschirm, das Herz bekommt den freien Platz */
+.hpage .hgrid{height:max(calc(var(--rows)*max(var(--cell)*.98,86px)*(1 + (var(--fs) - 1)*.8)),min(100%,calc(var(--rows)*122px)))}
