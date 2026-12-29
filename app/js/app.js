@@ -49,7 +49,7 @@ function View(s) {
   if (s.tab === 0) return HomeScreen(); if (s.tab === 3) return h('main.fillpage', CoachTab()); if (s.tab === 4) return h('main.fillpage.wide', MenuTab()); return h('div.scroll', h('main.page', s.tab === 1 ? TrainingTab() : FoodTab()));
 }
 /** Foto oben auf der Seite, passend zum Bereich. Seiten ohne eigenes Foto behalten nur ihren Farbton. */
-const PAGE_PICS = { training: ['TRAINING', 'NACHTRAGEN', 'KRAFT', 'PLAN', 'KIPLAN', 'GERAETE', 'F_TRAINING'], essen: ['ERNAEHRUNG', 'ESSEN', 'ESSEN_SPRACHE', 'FOTO_ESSEN', 'ESSENSPLAN', 'EINKAUF', 'REZEPTE', 'ANGEBOTE', 'VORRAT', 'WASSER', 'ZIELE'], wohl: ['STIMMUNG', 'ZYKLUS', 'MEDIS', 'BLUTDRUCK', 'WERTE', 'TAGESFORM', 'F_WOHL'], freunde: ['FREUNDE', 'ROUTEN', 'WUSEL', 'LEVEL', 'F_FREUNDE'] };
+const PAGE_PICS = { training: ['TRAINING', 'NACHTRAGEN', 'KRAFT', 'PLAN', 'KIPLAN', 'GERAETE', 'F_TRAINING'], essen: ['ERNAEHRUNG', 'ESSEN', 'ESSEN_SPRACHE', 'FOTO_ESSEN', 'ESSENSPLAN', 'EINKAUF', 'REZEPTE', 'ANGEBOTE', 'VORRAT', 'WASSER', 'ZIELE'], wohl: ['STIMMUNG', 'ZYKLUS', 'MEDIS', 'BLUTDRUCK', 'WERTE', 'F_WOHL'], freunde: ['FREUNDE', 'ROUTEN', 'WUSEL', 'LEVEL', 'F_FREUNDE'], tag: ['TAGESFORM', 'WOCHE', 'STATISTIK', 'BERICHT', 'F_AUSWERTUNG'], coach: ['COACH'], entdecken: ['ENTDECKEN'], uhr: ['UHR', 'WAAGEN'] };
 const pagePic = id => Object.keys(PAGE_PICS).find(k => PAGE_PICS[k].includes(id)) || '';
 function Shell() {
   let off = null; const view = $('#view');
