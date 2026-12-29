@@ -50,10 +50,7 @@ const Detail = {
 };
 /** Kraft-Logbuch. Übungen mit dem eigenen Körper zählen nach Wiederholungen, gehaltene nach Sekunden (stehen in reps), Ausdauergeräte gehören nicht hinein. */
 const LiftRules = {
-  timed: ['plank', 'wallsit', 'neckroll'],
-  body: ['squat', 'pushup', 'lunge', 'jumpingjack', 'highknees', 'glutebridge', 'chairdip', 'calfraise', 'catcow', 'mountain', 'burpee', 'bench_dip', 'bench_step', 'pu_pull', 'pu_hang', 'dip_dip', 'band_pull', 'band_walk', 'mat_crunch', 'mat_superman', 'hy_ext'],
-  cardio: ['tm_walk', 'tm_interval', 'bike_steady', 'bike_hiit', 'row_steady', 'ct_steady', 'st_climb'],
-  kind(id) { return this.timed.includes(id) ? 'time' : this.body.includes(id) ? 'body' : this.cardio.includes(id) ? 'cardio' : 'kg'; },
+  kind: id => ExInfo.kind(id),
   rm1: s => s.reps <= 1 ? s.kg : s.kg * (1 + s.reps / 30),
   kg: v => { const x = Math.round(v * 10) / 10; return nf(x, x % 1 ? 1 : 0) + ' kg'; },
   secs: s => s < 60 ? `${s} s` : `${mmss(s)} min`,

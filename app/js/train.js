@@ -103,6 +103,9 @@ const TrainPlans = {
     });
   },
 
+  /** Eigene Änderung: f macht aus der alten Einheit eine neue, sie gilt in allen Wochen mit demselben Buchstaben */
+  edit(ab, day, f) { const p = this.peek(); if (p) this.file({ ...p, sessions: p.sessions.map(x => x.ab === ab && x.day === day ? f(x) : x) }); },
+
   // ---- Kalender: Woche 1 beginnt am Starttag, egal an welchem Wochentag
   date: (p, week, day) => Day.add(p.start, week * 7 + (day - Day.wd(p.start) + 7) % 7),
   over: (p, now = Date.now()) => Day.start(now) > Day.add(p.start, p.weeks * 7 - 1),
