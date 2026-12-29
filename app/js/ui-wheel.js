@@ -32,7 +32,7 @@ function AreaCard(a, fill, open) {
 function MenuTab() {
   const box = h('div.mbody'), room = sig(true), ro = new ResizeObserver(() => room(box.clientHeight === 0 || box.clientHeight - UNDER - RIM >= 284 * (Look.big.peek() ? 1.2 : 1))); ro.observe(box); onOff(() => ro.disconnect());
   effect(() => { const list = Menu.list() || !room(); untrack(() => box.replaceChildren(list ? h('div.mlist', Pro.active() ? null : ProBanner(), h('div.mcards', areaCards().map(a => h('section.acard.glass', { onclick: () => Router.open(a.open) }, AreaCard(a, false, d => Router.open(d))))), LegalLinks()) : Wheel())); });
-  return h('div.menu', h('header.bt', h('h1', 'Mehr'), RoundBtn('search', 'Suche', () => SearchOverlay()), RoundBtn('edit', 'Meine Bereiche', () => openSet('BEREICHE')), () => room() ? RoundBtn(Menu.list() ? 'dial' : 'view_list', Menu.list() ? 'Als Scheibe zeigen' : 'Als Liste zeigen', () => Menu.list(!Menu.list.peek())) : null), box);
+  return h('div.menu', h('header.bt', h('h1', 'Mehr'), () => Boss.on() ? RoundBtn('shield', 'Backoffice öffnen', () => Boss.open()) : null, RoundBtn('search', 'Suche', () => SearchOverlay()), RoundBtn('edit', 'Meine Bereiche', () => openSet('BEREICHE')), () => room() ? RoundBtn(Menu.list() ? 'dial' : 'view_list', Menu.list() ? 'Als Scheibe zeigen' : 'Als Liste zeigen', () => Menu.list(!Menu.list.peek())) : null), box);
 }
 function Wheel() {
   const AREAS = areaCards(), wrapN = i => wrapIn(i, AREAS.length), near = x => nearIn(x, AREAS.length); if (Menu.kinds !== AREAS.length) { Menu.kinds = AREAS.length; Menu.pos = 0; }
