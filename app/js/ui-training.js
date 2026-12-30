@@ -9,7 +9,7 @@ const ZoneBars = zs => { const t = sum(zs); return h('div.zones', h('div.zbar', 
 
 const exFile = (id, k) => `uebungen/${id}-${k}.${k === 'film' ? 'mp4' : 'webp'}`;
 /** Foto zu einer Übung: k = 'a' Start, 'b' Ende. Ohne Netz und noch nie geladen: ruhige Fläche mit Zeichen statt kaputtem Bild. */
-const ExPhoto = (id, k = 'b') => { const i = h('img', { src: exFile(id, k), alt: `${exercise(id).name}, ${k === 'a' ? 'Start' : 'Ende'}`, loading: 'lazy', decoding: 'async' }); i.onerror = () => i.replaceWith(h('span.exleer', { role: 'img', 'aria-label': i.alt }, icon('dumbbell', 34))); return i; };
+const ExPhoto = (id, k = 'b') => { const i = h('img', { src: exFile(id, k), alt: `${exercise(id).name}, ${k === 'a' ? 'Anfang' : 'Ende'}`, loading: 'lazy', decoding: 'async' }); i.onerror = () => i.replaceWith(h('span.exleer', { role: 'img', 'aria-label': i.alt }, icon('fitness_center', 34))); return i; };
 /** Kleines Foto in Listen */
 const ExThumb = id => h('span.expic.still', ExPhoto(id));
 /** Film der Bewegung, läuft in Schleife ohne Ton. Tippen hält an. */
@@ -21,12 +21,13 @@ function ExFilm(id, { mirror } = {}) {
 /** Film groß, darunter Start, Ende und Film zum Antippen */
 function ExMedia(id) {
   if (id === 'rest') return null; const k = sig('film'), T = (x, t) => { const b = h('button.exth', { type: 'button', onclick: () => k(x) }, ExPhoto(id, x === 'film' ? 'b' : x), x === 'film' ? h('i', icon('play', 20)) : null, h('span', t)); effect(() => { b.classList.toggle('on', k() === x); b.setAttribute('aria-pressed', String(k() === x)); }); return b; };
-  return h('div.exmedia', () => k() === 'film' ? untrack(() => ExFilm(id)) : h('div.exstage', ExPhoto(id, k())), h('div.exths', T('a', 'Start'), T('b', 'Ende'), T('film', 'Bewegung')));
+  return h('div.exmedia', () => k() === 'film' ? untrack(() => ExFilm(id)) : h('div.exstage', ExPhoto(id, k())), h('div.exths', T('a', 'Anfang'), T('b', 'Ende'), T('film', 'Bewegung')));
 }
 const ExPic = (id, still) => still ? ExThumb(id) : ExMedia(id);
 /** Wie man atmet und wie viel man macht, je nach Art der Übung */
-const exBreath = id => { const k = ExInfo.kind(id), g = ExInfo.groups(id); return g.includes('dehnen') ? 'Tief einatmen, beim Ausatmen etwas weiter in die Dehnung.' : g.includes('kampf') ? 'Bei jedem Schlag oder Tritt kurz und kräftig ausatmen.' : k === 'time' ? 'Ruhig weiteratmen, nie die Luft anhalten.' : k === 'cardio' ? 'Gleichmäßig atmen. Kannst du noch sprechen, passt das Tempo.' : 'Beim Anstrengen ausatmen, beim Zurückgehen einatmen.'; };
-const exDose = id => { const k = ExInfo.kind(id), s = ExInfo.side(id) ? ' je Seite' : '', g = ExInfo.groups(id); return g.includes('dehnen') ? k === 'body' ? `8 bis 10 langsame Wiederholungen${s}.` : `2 Mal 30 Sekunden${s}.` : g.includes('kampf') ? '3 Runden zu 1 bis 2 Minuten, dazwischen 1 Minute Pause.' : k === 'time' ? `3 Mal 20 bis 45 Sekunden${s}.` : k === 'cardio' ? '' : k === 'kg' ? `3 Sätze mit 8 bis 12 Wiederholungen${s}, 60 bis 90 Sekunden Pause.` : `3 Sätze mit 8 bis 15 Wiederholungen${s}.`; };
+const exTempo = new Set('jumpingjack highknees buttkick march stepjack sealjack jumprope mountain skater flutter bicycle swimmer crabwalk band_walk'.split(' '));   // flotte Übungen auf Zeit statt auf Wiederholungen
+const exBreath = id => { const k = ExInfo.kind(id), g = ExInfo.groups(id); return g.includes('dehnen') ? 'Tief einatmen, beim Ausatmen etwas weiter in die Dehnung.' : g.includes('kampf') ? 'Bei jedem Schlag oder Tritt kurz und kräftig ausatmen.' : k === 'time' || exTempo.has(id) ? 'Ruhig weiteratmen, nie die Luft anhalten.' : k === 'cardio' ? 'Gleichmäßig atmen. Kannst du noch sprechen, passt das Tempo.' : 'Beim Anstrengen ausatmen, beim Zurückgehen einatmen.'; };
+const exDose = id => { const k = ExInfo.kind(id), s = ExInfo.side(id) ? ' je Seite' : '', g = ExInfo.groups(id); return g.includes('dehnen') ? k === 'body' ? `8 bis 10 langsame Wiederholungen${s}.` : `2 Mal 30 Sekunden${s}.` : g.includes('kampf') ? '3 Runden zu 1 bis 2 Minuten, dazwischen 1 Minute Pause.' : exTempo.has(id) ? '3 Mal 30 bis 45 Sekunden.' : k === 'time' ? `3 Mal 20 bis 45 Sekunden${s}.` : k === 'cardio' ? '' : k === 'kg' ? `3 Sätze mit 8 bis 12 Wiederholungen${s}, 60 bis 90 Sekunden Pause.` : `3 Sätze mit 8 bis 15 Wiederholungen${s}.`; };
 const ExNote = (ic, color, t, text) => text ? h('div.exnote', IconChip(ic, color, 34), h('div.grow', h('b', t), h('span', text))) : null;
 const HowTo = ex => [ExPic(ex.id), ex.muscles === '–' || ex.id === 'rest' ? null : h('small.dim', 'Rot leuchten die Muskeln, die arbeiten.'), h('ol.exsteps', ex.how.map(s => h('li', s))), ex.tip ? P(ex.tip, 'amber') : null, ex.id === 'rest' ? null : h('div.exnotes', ExNote('warning', '#FF9F0A', 'Häufiger Fehler', ex.fault), ExNote('air', Hue.breath, 'Atmung', exBreath(ex.id)), ExNote('repeat', '#6E8BFF', 'So viel', exDose(ex.id)), ExNote('trending_down', '#34B84A', 'Leichter', ex.easy), ExNote('trending_up', '#FF5E3A', ExInfo.groups(ex.id).includes('dehnen') ? 'Tiefer' : 'Schwerer', ex.hard))];
 
