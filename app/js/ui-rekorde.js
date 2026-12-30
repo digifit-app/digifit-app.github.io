@@ -29,6 +29,8 @@ const RecCloud = {
   can: () => !DEMO && !!Cloud.me && untrack(() => Pro.active()) && Consent.health.peek(),
   shares(k) { return !k.startsWith('route:') && (this.all() || this.keys().includes(k)); },
   stamp: e => e ? `${Math.round(e.value * 100)}|${e.date}` : '-',
+  /** Der Wert aus einem Stand. Der Server ersetzt nur Schlechteres oder genau das, was dieses Gerät geschickt hat, damit sich zwei Geräte nicht stören. */
+  old: s => s && s !== '-' ? +s.split('|')[0] / 100 : null,
   share(k, on) { this.keys(on ? [...new Set([...this.keys.peek(), k])] : this.keys.peek().filter(x => x !== k)); this.soon(0); },
   soon(ms = 2500) { clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), ms); },
   init() { effect(() => { Lifts.sets(); Workouts.list(); Rec.own(); this.all(); this.keys(); Cloud.session(); Pro.active(); Consent.health(); untrack(() => this.soon()); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) this.soon(); }); },
@@ -38,9 +40,10 @@ const RecCloud = {
   },
   async pushShares() {
     // Ohne Einwilligung kommt nichts Neues dazu, und schon Geteiltes verschwindet
+    if (this.can() && !this.m.known) { const l = (await Cloud.rpc('friend_records', {})).filter(r => r.user_id === Cloud.me).map(r => r.key); if (l.length) this.keys([...new Set([...this.keys.peek(), ...l])]); this.put({ known: true }); } // auf einem anderen Gerät schon geteilt
     const board = this.can() ? untrack(() => Rec.board()).filter(e => untrack(() => this.shares(e.key))) : Consent.health.peek() ? null : []; if (!board) return; const sent = { ...this.m.s }, now = new Set(board.map(e => e.key));
-    for (const k of Object.keys(sent)) if (!now.has(k)) { await Cloud.rpc('unshare_record', { p_key: k }); delete sent[k]; this.put({ s: sent }); }
-    for (const e of board.slice(0, 500)) if (sent[e.key] !== this.stamp(e)) { await Cloud.rpc('share_record', { p_key: e.key, p_title: untrack(() => Rec.title(e.key)).slice(0, 60), p_unit: e.unit, p_value: e.value, p_detail: e.detail?.slice(0, 60) ?? null, p_at: iso(e.date) }); sent[e.key] = this.stamp(e); this.put({ s: sent }); }
+    for (const k of Object.keys(sent)) if (!now.has(k)) { await Cloud.rpc('unshare_record', { p_key: k, p_old: this.can() && untrack(() => this.shares(k)) ? this.old(sent[k]) : null }); delete sent[k]; this.put({ s: sent }); }
+    for (const e of board.slice(0, 500)) if (sent[e.key] !== this.stamp(e)) { await Cloud.rpc('share_record', { p_key: e.key, p_title: untrack(() => Rec.title(e.key)).slice(0, 60), p_unit: e.unit, p_value: e.value, p_detail: e.detail?.slice(0, 60) ?? null, p_at: iso(e.date), p_old: this.old(sent[e.key]) }); sent[e.key] = this.stamp(e); this.put({ s: sent }); }
   },
   async load() {
     try { const l = (await Cloud.rpc('my_record_duels', {})).filter(d => !Moderation.has(d.creator)); this.duels(l); this.failed(false); const m = this.m, fresh = l.filter(d => !d.joined && new Date(d.ends_at) > Date.now() && !m.seen.includes(d.id)); if (fresh.length) { const d = fresh[0]; Notes.post(`${d.creator_name} fordert dich heraus`, d.title + (fresh.length > 1 ? ` und ${fresh.length - 1} weitere Duelle` : ''), 'duel', 0, { open: 'REKORDE' }); this.put({ seen: [...m.seen, ...fresh.map(d => d.id)].slice(-200) }); } }
@@ -50,7 +53,7 @@ const RecCloud = {
   async pushDuels() {
     const sent = { ...this.m.d }; for (const d of this.duels.peek() || []) {
       if (!d.joined || d.key.startsWith('route:') || Date.now() > +new Date(d.ends_at) + 2 * DAY) continue; const e = this.mine(d), s = this.stamp(e); if ((sent[d.id] ?? '-') === s) continue;
-      await Cloud.rpc('submit_record_duel', { p_duel: d.id, p_value: e?.value ?? null, p_detail: e?.detail?.slice(0, 60) ?? null, p_at: e ? iso(e.date) : null }); sent[d.id] = s; this.put({ d: sent });
+      await Cloud.rpc('submit_record_duel', { p_duel: d.id, p_value: e?.value ?? null, p_detail: e?.detail?.slice(0, 60) ?? null, p_at: e ? iso(e.date) : null, p_old: this.old(sent[d.id]) }); sent[d.id] = s; this.put({ d: sent });
     }
   },
   async act(f) { try { await f(); return null; } catch (e) { return e.message; } },
