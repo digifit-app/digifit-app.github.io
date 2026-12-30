@@ -13,7 +13,7 @@ function ExFinder(st, { fits = null, row }) {
   });
 }
 const LibRow = tap => (e, g) => h('button.exrow', { onclick: () => tap(e.id), type: 'button' }, ExPic(e.id, true), h('div.grow', h('b', e.name), h('small', exUse(e)), g === 'body' || g === 'mob' ? null : h('small', ExLib.where(g))), icon('chevron_right', 20));
-const ExercisesPage = () => [P(`${ExLib.all.length} Übungen, jede mit Fotos, Film und Anleitung.`), ExFinder(LibAll, { row: LibRow(id => Nav.open('UEBUNG', id)) })];
+const ExercisesPage = () => [P(`${ExLib.all.length} Übungen, jede mit Bildern, Film und Anleitung.`), ExFinder(LibAll, { row: LibRow(id => Nav.open('UEBUNG', id)) })];
 const ExercisePage = id => [TrainExercisePage(id), Lifts.kind(id) === 'cardio' || ExInfo.groups(id).includes('kampf') || ExInfo.groups(id).includes('dehnen') || EX_MOB.some(e => e.id === id) || id === 'breath' ? null : () => Btn('Sätze eintragen', () => needPro('KRAFT', () => Nav.open('LIFT', id)), { active: true, icon: Pro.active() ? null : 'lock' })];
 
 // ------------------------------------------------------------ Einheit anpassen
