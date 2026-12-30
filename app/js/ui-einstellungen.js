@@ -120,7 +120,7 @@ const SETTINGS = [
     ]],
     ['Planen', [
       setPage('Trainingsplan wählen', 'ziel tage ki wochenplan', 'PLAN', () => Plans.active()?.name || 'Noch keiner gewählt'),
-      setLink('Vorlieben für den KI-Trainingsplan', 'ziel bodybuilding muskeln abnehmen laufen tage geräte studio schonen methoden', () => { const p = TrainPlans.prefs(); return `${TrainPlans.goal(p.goal)[1]}, ${p.days.length === 1 ? '1 Tag' : p.days.length + ' Tage'}, ${p.minutes} min`; }, () => Nav.open('TRAINPREFS')),
+      setLink('Vorlieben für den KI-Trainingsplan', 'ziel ziele kombinieren bodybuilding muskeln abnehmen laufen tage geräte studio schonen methoden', () => { const p = TrainPlans.prefs(); return `${TrainPlans.goalNames()}, ${p.days.length === 1 ? '1 Tag' : p.days.length + ' Tage'}, ${p.minutes} min`; }, () => Nav.open('TRAINPREFS')),
       setSwitch('Nach schlechter Nacht leichter trainieren', 'schlaf tagesform müde erholung leichte fassung', setField(Tuning.s, 'training'), { hint: 'Stellt die Einheit nach wenig Schlaf oder bei niedriger Tagesform leichter ein. Umschalten geht immer.' }),
       setLink('Alter und Gewicht für Pulszonen', 'körperdaten maximalpuls', () => `${profile().age} Jahre, ${profile().weightKg} kg`, () => openSet('ICH')),
       setPage('Training nachtragen', 'vergessen eintragen manuell', 'NACHTRAGEN'),

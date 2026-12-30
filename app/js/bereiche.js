@@ -5,7 +5,7 @@
 const AreaRules = {
   /** [Schlüssel, Name, was dazugehört, Symbol, Seiten]. Die erste Seite gibt die Farbe. */
   LIST: [
-    ['training', 'Training', 'Trainingsplan, GPS, Kraft, Geräte-Scan, Routen', 'directions_run', ['TRAINING', 'KIPLAN', 'PLAN', 'GPS', 'NACHTRAGEN', 'KRAFT', 'GERAETE', 'ROUTEN']],
+    ['training', 'Training', 'Trainingsplan, GPS, Kraft, Rekorde, Geräte-Scan, Routen', 'directions_run', ['TRAINING', 'KIPLAN', 'PLAN', 'GPS', 'NACHTRAGEN', 'KRAFT', 'REKORDE', 'GERAETE', 'ROUTEN']],
     ['food', 'Essen und Einkaufen', 'Ernährung, Wasser, Essensplan, Rezepte, Einkaufsliste, Vorrat', 'restaurant', ['ERNAEHRUNG', 'ESSEN', 'ESSEN_SPRACHE', 'FOTO_ESSEN', 'WASSER', 'ZIELE', 'ESSENSPLAN', 'REZEPTE', 'EINKAUF', 'ANGEBOTE', 'VORRAT']],
     ['coach', 'Coach', 'Fragen an die KI', 'auto_awesome', ['COACH']],
     ['values', 'Blutdruck und Werte', 'Blutdruck, Laborwerte, Blutzucker', 'labor', ['WERTE', 'BLUTDRUCK']],
