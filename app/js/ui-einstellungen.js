@@ -115,6 +115,7 @@ const SETTINGS = [
   { id: 'TRAINING', title: 'Training', sub: 'Sprach-Coach, Rennen, Regenradar, Plan', icon: 'directions_run', color: Hue.steps, blocks: [
     ['Beim Training', [
       setSwitch('Sprach-Coach', 'ansage stimme vorlesen kilometer pulszonen', Run.voice, { hint: 'Sagt Pulszonen, Kilometer und alle 10 Minuten einen Zwischenstand an' }),
+      setSwitch('Ansagen im Kurz-Training', 'ansage stimme töne mini workout büro pause dehnen', MiniVoice, { hint: 'Sagt im Kurz-Training die nächste Übung an und zählt mit Tönen herunter' }),
       setSwitch('Regenradar auf der Karte', 'wetter regen karte', RadarOn),
       setting('Rennen gegen dich selbst', 'bestzeit letztes mal strecke vergleich schneller', () => [h('b.setname', 'Rennen gegen dich selbst'), () => Segmented(RACE_MODES.map(m => m[1]), Math.max(0, RACE_MODES.findIndex(m => m[0] === Run.raceMode())), i => Run.raceMode(RACE_MODES[i][0]))]),
     ]],

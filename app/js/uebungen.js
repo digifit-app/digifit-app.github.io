@@ -12,6 +12,37 @@ EX_MEHR.trim().split('\n').forEach(l => {
   if (g === 'body') EX_BODY.splice(EX_BODY.findIndex(x => x.id === 'neckroll'), 0, e); else (g === 'mob' ? EX_MOB : EQUIPMENT.find(x => x.id === g).exercises).push(e);
 });
 
+// Häufiger Fehler, leichtere und schwerere Variante zu jeder Übung, dazu ausführlichere Schritte, wo die alten zu knapp waren
+{
+  const all = Object.fromEntries([...EX_BODY, ...EQUIPMENT.flatMap(q => q.exercises), ...EX_MOB].map(e => [e.id, e]));
+  EX_DETAIL.trim().split('\n').forEach(l => { const [id, fault, easy, hard, how] = l.split('|'), e = all[id]; if (e) Object.assign(e, { fault, easy, hard }, how ? { how: how.split('~') } : null); });
+}
+Object.assign(ICONS, Object.fromEntries(Object.entries({
+  warning: 'M1,21h22L12,2 1,21zM13,18h-2v-2h2v2zM13,14h-2v-4h2v4z', trending_up: 'M16,6l2.29,2.29 -4.88,4.88 -4,-4L2,16.59 3.41,18l6,-6 4,4 6.3,-6.29L22,12V6z', trending_down: 'M16,18l2.29,-2.29 -4.88,-4.88 -4,4L2,7.41 3.41,6l6,6 4,-4 6.3,6.29L22,12v6z',
+  repeat: 'M7,7h10v3l4,-4 -4,-4v3H5v6h2V7zM17,17H7v-3l-4,4 4,4v-3h12v-6h-2v4z', volume_up: 'M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02z', volume_off: 'M3,9v6h4l5,5V4L7,9H3zM14.6,9.2l1.3,-1.3 2.1,2.1 2.1,-2.1 1.3,1.3 -2.1,2.1 2.1,2.1 -1.3,1.3 -2.1,-2.1 -2.1,2.1 -1.3,-1.3 2.1,-2.1z',
+  skip_next: 'M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z', skip_previous: 'M6,6h2v12H6zM9.5,12l8.5,6V6z',
+}).map(([k, d]) => [k, `<path d="${d}"/>`])));
+/** Kurz-Trainings: steps = [[Übung, Sekunden], …]. „rest“ ist die Pause, in der schon die nächste Übung zu sehen ist. */
+const MINIS = MINI_DATEN.trim().split('\n').map(l => { const [id, name, minutes, place, goal, cat, cover, level, about, steps] = l.split('|'); return { id, name, minutes: +minutes, place, goal, cat, cover, level, about, steps: steps.split(',').map(x => { const [e, s] = x.split(' '); return [e, +s]; }) }; });
+
+/** Ansagen im Kurz-Training. Reine Regeln, auf Android (MiniRules.kt) und iPhone (MiniRules.swift) gleich. */
+const MiniRules = {
+  calls: Object.fromEntries(MINI_RUFE.trim().split('\n').map(l => { const [id, c] = l.split('|'); return [id, c.split('~')]; })),
+  /** Welche Seite gerade dran ist: 0 = ohne Seiten, 1 = erste, 2 = zweite Seite */
+  side(step, left) { return !ExInfo.side(step[0]) ? 0 : left > Math.floor(step[1] / 2) ? 1 : 2; },
+  /** Der Rat aus „Häufiger Fehler“, ohne den Fehler selbst */
+  advice(e) { const f = e?.fault || '', i = f.indexOf('. '); return i < 0 ? '' : f.slice(i + 2); },
+  /** Was bei dieser Restzeit gesagt wird. left = volle Dauer heißt: Der Schritt beginnt gerade. find(id) liefert die Übung. */
+  cue(steps, i, left, find) {
+    const [ex, secs] = steps[i], next = steps[i + 1], gone = secs - left, e = find(ex);
+    if (ex === 'rest') { if (gone || !next) return ''; const n = find(next[0]).name; return i === 0 ? `Mach dich bereit. Erste Übung: ${n}` : secs >= 20 ? `Pause. Danach: ${n}` : `Gleich: ${n}`; }
+    if (!gone) return steps[i - 1]?.[0] === 'rest' ? 'Los' : e.name;
+    const half = Math.floor(secs / 2), side = ExInfo.side(ex), calls = this.calls[ex]; if (side && left === half) return 'Seite wechseln';
+    if (calls && !side) return gone % 5 === 3 && left > 4 ? calls[Math.floor(gone / 5) % calls.length] : '';
+    if (secs >= 25 && gone === 8 && left !== half) return this.advice(e); if (secs >= 35 && left === 10) return 'Noch zehn Sekunden'; return '';
+  },
+};
+
 const ExLib = {
   /** Wo eine Übung hingehört: ohne Geräte, Beweglichkeit oder ein Gerät */
   WHERE: [['body', 'Ohne Geräte'], ['mob', 'Beweglichkeit'], ...EQUIPMENT.map(e => [e.id, e.name])],

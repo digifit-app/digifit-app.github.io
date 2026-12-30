@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; media-src blob:; connect-src 'self' https://lysvcbekyxsykoyhclse.supabase.co https://world.openfoodfacts.org; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; media-src 'self' blob:; connect-src 'self' https://lysvcbekyxsykoyhclse.supabase.co https://world.openfoodfacts.org; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>DigiFit</title>
 <meta name="description" content="DigiFit im Browser: Puls, Schlaf, Training, Ernährung und Coach an einem Ort.">
@@ -20,6 +20,7 @@
 <link rel="preload" href="fonts/inter_bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/train.css">
+<link rel="stylesheet" href="css/ki.css">
 </head>
 <body>
 <div id="bg" aria-hidden="true"></div>
@@ -32,6 +33,8 @@
 <noscript><style>#boot{display:none}</style><p style="position:relative;z-index:9;padding:24px">DigiFit braucht JavaScript. Bitte schalte es im Browser ein.</p></noscript>
 <script defer src="js/data.js"></script>
 <script defer src="js/train-daten.js"></script>
+<script defer src="js/ki-regeln.js"></script>
+<script defer src="js/ki-trainer.js"></script>
 <script defer src="js/core.js"></script>
 <script defer src="js/visuals.js"></script>
 <script defer src="js/race.js"></script>
@@ -55,7 +58,6 @@
 <script defer src="js/watch.js"></script>
 <script defer src="js/heart.js"></script>
 <script defer src="js/map.js"></script>
-<script defer src="js/uebungsbild.js"></script>
 <script defer src="js/fluselo.js"></script>
 <script defer src="js/anstupser.js"></script>
 <script defer src="js/anleitungen.js"></script>
@@ -69,11 +71,13 @@
 <script defer src="js/ui-race.js"></script>
 <script defer src="js/ablauf.js"></script>
 <script defer src="js/ui-training.js"></script>
+<script defer src="js/ui-mini.js"></script>
 <script defer src="js/ui-workout.js"></script>
 <script defer src="js/ui-lauf.js"></script>
 <script defer src="js/ui-routenbau.js"></script>
 <script defer src="js/ui-train.js"></script>
 <script defer src="js/ui-uebungen.js"></script>
+<script defer src="js/ui-ki.js"></script>
 <script defer src="js/food-speech.js"></script>
 <script defer src="js/naehrwerte.js"></script>
 <script defer src="js/rezeptlink.js"></script>
