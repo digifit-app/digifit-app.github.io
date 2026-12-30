@@ -103,7 +103,7 @@ const Workouts = {
     if (!save || this.secs(r) < 60) { this.info(save ? 'Training verworfen (kürzer als 1 Minute).' : 'Training verworfen.'); return; }
     this.save(this.make(r.start, r.now, r.sport, fallback && r.kcal < fallback / 2 ? fallback : r.kcal, r.hr.map(x => x.v), r.zoneSeconds, r.hr, 0, [], r.pausedMs));
   },
-  save(w, day = Date.now(), feed = true) { Badges.record('WORKOUT', day); XP.workout(workSecs(w) / 60, w.meters); this.list([...this.list.peek(), w].sort((a, b) => a.start - b.start).slice(-1500)); this.info('Training gespeichert.'); Cloud.uploadWorkout(w); if (feed) Social.postToFeed(w); },
+  save(w, day = Date.now(), feed = true) { const best = untrack(() => Rec.board()); Badges.record('WORKOUT', day); XP.workout(workSecs(w) / 60, w.meters); this.list([...this.list.peek(), w].sort((a, b) => a.start - b.start).slice(-1500)); this.info('Training gespeichert.'); Rec.onWorkout(w, best); Cloud.uploadWorkout(w); if (feed) Social.postToFeed(w); },
   /** Von Hand nachgetragen: zählt für den Tag, an dem trainiert wurde. Ältere Trainings kommen nicht mehr in den Feed der Freunde. */
   addLate(w) { this.save(w, w.start, Date.now() - w.end < LateWorkout.FEED); this.info(''); },
   importMany(l) { const have = this.list.peek(), seen = new Set(), fresh = l.filter(n => { const k = Math.trunc(n.start / 60000); if (seen.has(k) || have.some(w => Math.abs(w.start - n.start) < 60000)) return false; seen.add(k); return true; }); if (fresh.length) { this.list([...have, ...fresh].sort((a, b) => a.start - b.start).slice(-1500)); fresh.forEach(w => Cloud.uploadWorkout(w)); } return fresh.length; },
@@ -117,17 +117,16 @@ const Records = {
   run: fileSig('records.json', { meters: 0, fastestKm: null, longestMeters: 0, fastest5k: null }),
   note(m, splits) {
     const r = { ...this.run.peek() }; r.meters += m; const f = splits.length ? Math.min(...splits) : null;
-    if (f && f < (r.fastestKm ?? 1e9)) { r.fastestKm = f; Notes.post('🏆 Neuer Rekord: schnellster Kilometer', pace(f) + ' min', 'pr.km'); }
-    if (m > r.longestMeters) { if (r.longestMeters > 0) Notes.post('🏆 Neuer Rekord: längste Strecke', nf(m / 1000, 2) + ' km', 'pr.dist'); r.longestMeters = m; }
+    if (f && f < (r.fastestKm ?? 1e9)) r.fastestKm = f;
+    if (m > r.longestMeters) r.longestMeters = m;
     if (splits.length >= 5) { const t = sum(splits.slice(0, 5)); if (t < (r.fastest5k ?? 1e9)) r.fastest5k = t; } this.run(r);
   },
-  all(hd, live) {
+  /** Rekorde aus dem Alltag. Alles aus Trainings und Übungen steht in rekorde.js. */
+  day(hd, live) {
     const o = [], top = (m) => [...m].reduce((a, b) => !a || b[1] > a[1] ? b : a, null);
     const st = top([...by(hd.steps, x => Day.start(x.t))].map(([k, l]) => [k, sum(l, x => x.steps)])); if (st) o.push(['Meiste Schritte', nf(st[1]), st[0]]);
     if (live.restingHR.length) { const m = live.restingHR.reduce((a, b) => b.v < a.v ? b : a); o.push(['Tiefster Ruhepuls', Math.trunc(m.v) + ' BPM', m.t]); }
     const sl = top([...by(hd.sleep.filter(s => s.stage !== 'AWAKE'), nightOf)].map(([k, l]) => [k, sum(l, s => s.end - s.start) / H])); if (sl) o.push(['Längster Schlaf', nf(sl[1], 1) + ' h', sl[0]]);
-    const r = this.run(); if (r.fastestKm) o.push(['Schnellster km', pace(r.fastestKm) + ' min']); if (r.fastest5k) o.push(['Schnellste 5 km', mmss(r.fastest5k) + ' min']); if (r.longestMeters) o.push(['Längste GPS-Strecke', nf(r.longestMeters / 1000, 2) + ' km']); if (r.meters) o.push(['GPS-Kilometer gesamt', nf(r.meters / 1000, 1) + ' km']);
-    [...by(Lifts.sets(), s => s.exercise)].sort((a, b) => a[0] < b[0] ? -1 : 1).forEach(([e, l]) => { const k = Lifts.kind(e), v = LiftRules.byReps(k, l) ? s => s.kg > 0 ? -1 : s.reps : rm1, b = l.reduce((x, y) => v(y) > v(x) ? y : x); o.push([exercise(e).name, LiftRules.set(k, b), b.date]); });
     return o;
   },
 };
