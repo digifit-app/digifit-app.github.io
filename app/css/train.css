@@ -9,6 +9,7 @@
 .panel>div>.exrow:last-child{border:0}.exrow .amt{font-weight:600;text-align:right;max-width:42%}.exrow b{overflow-wrap:anywhere;hyphens:auto}
 /* ---- Vorlieben */
 .chiprow.tage{flex-wrap:nowrap;gap:5px}.tage .chip{flex:1;justify-content:center;padding:6px 2px}
+.goals,.goals>div,.goals ul{display:flex;flex-direction:column;gap:8px}.goals ul{list-style:none;padding:0;margin-top:2px}.goals li{padding-left:12px;border-left:3px solid var(--accent)}.goals li b,.goals li span{display:block;line-height:1.35}.goals li span{color:var(--dim);font-size:calc(15px*var(--fs))}
 /* ---- Training */
 .tstep{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:170px;justify-content:center}.tstep h2{line-height:1.2;overflow-wrap:anywhere;hyphens:auto}.tstep .count{line-height:1.05}
 .zt{color:var(--z)}[data-design=HELL] .zt{color:color-mix(in srgb,var(--z) 48%,#000)}

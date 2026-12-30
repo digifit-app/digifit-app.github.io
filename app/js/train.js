@@ -53,11 +53,29 @@ const TrainRules = {
 };
 
 // ------------------------------------------------------------ Plan
-/** Was jemand will und kann. Leere Listen heißen: passend zum Ziel. Tage: 0 = Montag. */
-const TRAIN_PREFS = { goal: 'fit', areas: [], focus: [], split: 'auto', methods: [], place: 'zuhause', gear: [], sports: [], level: 1, days: [0, 2, 4], minutes: 30, weeks: 4, avoid: [], note: '' };
+/** Was jemand will und kann. Leere Listen heißen: passend zum Ziel. Tage: 0 = Montag. goal ist das erste Ziel, denn ältere Fassungen kennen nur eins. */
+const TRAIN_PREFS = { goal: 'fit', goals: [], areas: [], focus: [], split: 'auto', methods: [], place: 'zuhause', gear: [], sports: [], level: 1, days: [0, 2, 4], minutes: 30, weeks: 4, avoid: [], note: '' };
 /** Fehlende Angaben ergänzen: die Handy-Apps und der Server lassen Standardwerte weg */
 const trainSession = s => ({ ab: 0, day: 0, title: '', area: 'kraft', sport: '', cardio: '', hard: 'mittel', minutes: 0, why: '', ...s, iv: (s.iv || []).map(x => ({ label: '', secs: 60, zone: 2, ...x })), blocks: (s.blocks || []).map(b => ({ method: 'sets', phase: 'main', rounds: 1, rest: 0, ...b, items: (b.items || []).map(i => ({ ex: 'rest', reps: 0, secs: 0, side: false, kg: false, ...i })) })) });
 const trainPlan = p => Array.isArray(p?.sessions) ? { id: 0, start: 0, weeks: 1, note: '', adj: {}, ...p, sessions: p.sessions.map(trainSession) } : null;
+
+/** Auswahl der Ziele, gleich in allen Apps: bis zu drei, auch aus verschiedenen Gruppen. s = { goals, auto: vom Tipp auf die Gruppe gewählt, open: Gruppen, die auch ohne Ziel offen bleiben }. null heißt: Es sind schon drei. */
+const GoalPick = {
+  MAX: 3,
+  group: id => TRAIN_GOALS.findIndex(g => g[1].some(x => x[0] === id)),
+  /** Eine Gruppe geht mit ihrem ersten Ziel an und mit allen ihren Zielen aus */
+  theme(s, i) {
+    const mine = s.goals.filter(x => this.group(x) === i); if (mine.length) return { goals: s.goals.filter(x => !mine.includes(x)), auto: s.auto.filter(x => !mine.includes(x)), open: [] };
+    const id = TRAIN_GOALS[i][1][0][0]; return s.goals.length >= this.MAX ? null : { goals: [...s.goals, id], auto: [...s.auto, id], open: [i] };
+  },
+  /** Ein Ziel an- oder abwählen. Das erste ausdrücklich gewählte löst das automatische seiner Gruppe ab. */
+  goal(s, id) {
+    const i = this.group(id), open = [...new Set([...s.open, i])], old = s.auto.find(x => this.group(x) === i);
+    if (s.goals.includes(id)) return { goals: s.goals.filter(x => x !== id), auto: s.auto.filter(x => x !== id), open };
+    if (old) return { goals: s.goals.map(x => x === old ? id : x), auto: s.auto.filter(x => x !== old), open };
+    return s.goals.length >= this.MAX ? null : { goals: [...s.goals, id], auto: s.auto, open };
+  },
+};
 
 const TrainPlans = {
   file: fileSig('train-plan.json', null), wishes: fileSig('train-prefs.json', null),
@@ -70,6 +88,13 @@ const TrainPlans = {
   flip(k, x) { const l = untrack(() => this.prefs())[k]; this.set({ [k]: l.includes(x) ? l.filter(y => y !== x) : [...l, x] }); },
 
   goal(id) { const l = TRAIN_GOALS.flatMap(g => g[1]); return l.find(g => g[0] === id) || l[0]; },
+  /** Gewählte Ziele, leer heißt: von allem etwas. Hat eine ältere Fassung nur goal geändert, zählt das. */
+  goals(p = this.prefs(), age = profile.peek().age) {
+    const ok = id => TRAIN_GOALS.some(g => g[1].some(x => x[0] === id && age >= (x[3] || 0))), l = [...new Set(Array.isArray(p.goals) ? p.goals : [])];
+    return (l.length && l[0] === p.goal ? l : p.goal === 'fit' ? [] : [p.goal]).filter(ok).slice(0, GoalPick.MAX);
+  },
+  setGoals(l) { this.set({ goal: l[0] || 'fit', goals: l }); },
+  goalNames() { return this.goals().map(id => this.goal(id)[1]).join(' + ') || 'Von allem etwas'; },
   method: id => TRAIN_METHODS.find(m => m[0] === id),
   name: (list, id) => TRAIN[list].find(x => x[0] === id)?.[1] || '',
   methodName(b) { return { warm: 'Aufwärmen', cool: 'Ausklang' }[b.phase] || this.method(b.method)?.[1] || ''; },
@@ -81,7 +106,7 @@ const TrainPlans = {
   // ---- KI (Server-Funktion „coach-training“, nur angemeldet und mit Zustimmung)
   async ask(mode, o) {
     if (!Cloud.me) throw new CloudError('Für den KI-Trainingsplan bitte zuerst unter Mehr › Konto anmelden.');
-    const r = await Cloud.request('/functions/v1/coach-training', 'POST', { mode, prefs: { ...untrack(() => this.prefs()), age: profile.peek().age }, ...o }); if (r?.error) throw new CloudError(typeof r.error === 'string' ? r.error : 'Keine Antwort'); return r || {};
+    const r = await Cloud.request('/functions/v1/coach-training', 'POST', { mode, prefs: untrack(() => { const p = this.prefs(), goals = this.goals(p); return { ...p, goal: goals[0] || 'fit', goals, age: profile.peek().age }; }), ...o }); if (r?.error) throw new CloudError(typeof r.error === 'string' ? r.error : 'Keine Antwort'); return r || {};
   },
   /** Löst mit true auf, wenn es geklappt hat. Das Tageslimit zeigt schon ein eigenes Fenster. */
   async run(what, f) { if (this.busy.peek()) return false; this.busy(what); this.error(''); try { await f(); return true; } catch (e) { this.error(!(e instanceof CloudError) ? 'Der Plan ließ sich nicht lesen. Bitte noch einmal versuchen.' : e.code === 429 ? '' : e.message); return false; } finally { this.busy(''); } },
