@@ -242,7 +242,7 @@ const Run = {
     if (s.plan) { const pl = sum(s.plan.iv || [], x => x[1]); if (s.elapsed >= (pl ? pl * .8 : 600)) Plans.complete(s.plan); else note += '\nPlan-Einheit noch nicht erledigt (zu kurz).'; }
     this.set({ ...o, wasFollow: !!s.follow, result: `Gespeichert: ${nf(s.meters / 1000, 2)} km, ${Math.trunc(s.elapsed / 60)} min, ${Math.trunc(this.kcal(s))} kcal` + note });
     Workouts.save(Workouts.make(s.start, Date.now(), s.sport, this.kcal(s), s.hr.map(x => x.v), Prof.zones(s.hr), s.hr, s.meters, s.route, Date.now() - s.start - s.elapsed * 1000));
-    if (s.follow) { const a = RouteMath.attempt(s.guide, s.route); if (!a) return this.more('Route nicht vollständig abgefahren, keine Zeit gewertet.'); if (s.follow.own) return this.more(`„${s.follow.title}“: ${hms(a[1])} vom Start bis zum Ziel`); Routes.addAttempt(s.follow, a[0], a[1], s.hr.length ? avg(s.hr.map(x => x.v)) : null).then(t => t && this.more(t)); }
+    if (s.follow) { const a = RouteMath.attempt(s.guide, s.route); if (!a) return this.more('Route nicht vollständig abgefahren, keine Zeit gewertet.'); if (s.follow.own) return this.more(`„${s.follow.title}“: ${hms(a[1])} vom Start bis zum Ziel`); if (!RouteFind.fair(s.follow.kind, Sports.ios(s.sport))) return this.more(`„${s.follow.title}“: ${hms(a[1])}, ohne Wertung, weil die Sportart nicht zur Route passt.`); Routes.addAttempt(s.follow, a[0], a[1], s.hr.length ? avg(s.hr.map(x => x.v)) : null).then(t => t && this.more(t)); }
   },
   more(l) { this.set({ result: this.s.peek().result + '\n' + l }); },
   discard(why = 'Verworfen.') { if (!this.s.peek().running) return; this.end(); this.set({ running: false, paused: false, follow: null, guide: [], route: [], race: null, result: why }); },
